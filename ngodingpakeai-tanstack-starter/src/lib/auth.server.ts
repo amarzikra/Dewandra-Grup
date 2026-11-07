@@ -13,6 +13,13 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  trustedOrigins: [
+    env.BETTER_AUTH_URL,
+    env.STOK_APP_URL,
+    "http://dewandra.localhost:8080",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ],
   advanced: { cookiePrefix: `ngodingpakeai-${siteConfig.id}` },
   emailAndPassword: {
     enabled: true,

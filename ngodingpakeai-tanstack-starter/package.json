@@ -10,6 +10,7 @@
     "setup": "node scripts/setup.mjs",
     "predev": "node scripts/prepare.mjs",
     "dev": "vite dev",
+    "dev:proxy": "node scripts/dev-proxy.mjs",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "lint": "eslint .",
@@ -39,6 +40,7 @@
     "class-variance-authority": "0.7.1",
     "cn": "0.2.6",
     "drizzle-orm": "0.45.2",
+    "http-proxy": "1.18.1",
     "lucide-react": "1.42.0",
     "motion": "13.2.0",
     "pg": "8.23.0",
@@ -75,4 +77,3 @@
     }
   }
 }
-

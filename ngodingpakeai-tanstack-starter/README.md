@@ -26,13 +26,13 @@ Aplikasi ini dibangun di atas starter **TanStack Start + PostgreSQL (NgodingPake
 
 ## Unit toko
 
-| Toko | Kategori | Slug |
-| ---- | -------- | ---- |
-| Rezeki Tani | Pupuk & pertanian | `pupuk` |
-| Central Jaya Bangunan | Material bangunan | `bangunan` |
-| Dewi Foto Copy | Alat tulis kantor | `atk` |
-| Gemilang Elektronik | Peralatan listrik | `listrik` |
-| Kasandra Furniture | Mebel & interior | `furniture` |
+| Toko                  | Kategori          | Slug        |
+| --------------------- | ----------------- | ----------- |
+| Rezeki Tani           | Pupuk & pertanian | `pupuk`     |
+| Central Jaya Bangunan | Material bangunan | `bangunan`  |
+| Dewi Foto Copy        | Alat tulis kantor | `atk`       |
+| Gemilang Elektronik   | Peralatan listrik | `listrik`   |
+| Kasandra Furniture    | Mebel & interior  | `furniture` |
 
 Identitas perusahaan (nama, telepon, WhatsApp, jam buka, rekening, logo toko) dipusatkan di `src/config/dewandra.ts`. Data contoh toko, produk, pemasok, dan transaksi ada di `scripts/seed.mjs`.
 
@@ -74,16 +74,16 @@ Halaman berikut masih memakai **data contoh di sisi klien** dan perlu disambungk
 
 ## Teknologi
 
-| Lapisan | Teknologi |
-| ------- | --------- |
-| Framework | TanStack Start 1.168, TanStack Router 1.170, React 19, Vite 8, Nitro |
-| Bahasa | TypeScript 5.9 (strict), JavaScript untuk halaman prototipe |
-| UI | Tailwind CSS v4, shadcn/ui + Radix, Lucide, Motion |
-| Data | PostgreSQL 17, Drizzle ORM 0.45, drizzle-kit, node-postgres |
-| Auth | Better Auth 1.7 (email/password, sesi database, admin plugin) |
-| Validasi | Zod 4 |
-| Kualitas | ESLint 9, Prettier, Node test runner, Playwright, GitHub Actions |
-| Operasional | Docker Compose (database lokal), Dockerfile multi-stage |
+| Lapisan     | Teknologi                                                            |
+| ----------- | -------------------------------------------------------------------- |
+| Framework   | TanStack Start 1.168, TanStack Router 1.170, React 19, Vite 8, Nitro |
+| Bahasa      | TypeScript 5.9 (strict), JavaScript untuk halaman prototipe          |
+| UI          | Tailwind CSS v4, shadcn/ui + Radix, Lucide, Motion                   |
+| Data        | PostgreSQL 17, Drizzle ORM 0.45, drizzle-kit, node-postgres          |
+| Auth        | Better Auth 1.7 (email/password, sesi database, admin plugin)        |
+| Validasi    | Zod 4                                                                |
+| Kualitas    | ESLint 9, Prettier, Node test runner, Playwright, GitHub Actions     |
+| Operasional | Docker Compose (database lokal), Dockerfile multi-stage              |
 
 ## Prasyarat
 
@@ -115,43 +115,65 @@ npm run role:set -- email@anda.com admin
 
 `npm run db:seed` mengisi lima toko, sepuluh produk contoh, pemasok, dan transaksi contoh. Seed bersifat idempoten (aman dijalankan ulang).
 
+## Domain lokal dan SSO Stok
+
+Jalankan tiga proses di terminal terpisah:
+
+```sh
+# repo Dewandra Grup
+npm run dev
+
+# repo Dewandra Stok
+npm run dev -- --port 3001
+
+# repo Dewandra Grup, terminal ketiga
+npm run dev:proxy
+```
+
+Buka <http://dewandra.localhost:8080>, masuk sebagai admin, lalu pilih **Buka Stok**. Menu itu membuat token SSO sekali pakai dan membuka <http://stok.dewandra.localhost:8080>. Login lokal stok dinonaktifkan secara default; akses darurat hanya lewat `ALLOW_LOCAL_STOK_LOGIN=true` di repo stok.
+
+Isi `BETTER_AUTH_URL=http://dewandra.localhost:8080`, `STOK_APP_URL=http://stok.dewandra.localhost:8080`, dan `SSO_SHARED_SECRET` yang sama di kedua repo. Detail ada di `.env.example` masing-masing.
+
 **Memakai PostgreSQL eksternal:** isi `DATABASE_URL` di `.env.local` sebelum setup. Jika penyedia memisahkan koneksi pooler dan direct, isi juga `MIGRATION_DATABASE_URL`. Jangan menonaktifkan verifikasi TLS.
 
 ## Environment
 
 Nilai privat disimpan di `.env.local` (diabaikan git). Contoh ada di `.env.example`.
 
-| Variabel | Wajib | Keterangan |
-| -------- | ----- | ---------- |
-| `BETTER_AUTH_SECRET` | Ya | Kunci acak untuk sesi/token. Dibuat otomatis oleh setup. |
-| `BETTER_AUTH_URL` | Ya | Origin aplikasi, mis. `http://localhost:3000`. Harus sama dengan URL yang dibuka. |
-| `DATABASE_URL` | Ya | Koneksi runtime PostgreSQL. Kosongkan agar setup Docker otomatis. |
-| `MIGRATION_DATABASE_URL` | Tidak | Koneksi langsung untuk migrasi bila `DATABASE_URL` memakai pooler. |
-| `POSTGRES_PORT` | Tidak | Port database lokal tetap. Default: port tinggi acak. |
+| Variabel                 | Wajib | Keterangan                                                                                 |
+| ------------------------ | ----- | ------------------------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`     | Ya    | Kunci acak untuk sesi/token. Dibuat otomatis oleh setup.                                   |
+| `BETTER_AUTH_URL`        | Ya    | Origin aplikasi, mis. `http://dewandra.localhost:8080`. Harus sama dengan URL yang dibuka. |
+| `STOK_APP_URL`           | Tidak | Origin aplikasi stok untuk SSO, default `http://stok.dewandra.localhost:8080`.             |
+| `SSO_SHARED_SECRET`      | Tidak | Rahasia HMAC untuk token SSO. Samakan dengan repo stok.                                    |
+| `DATABASE_URL`           | Ya    | Koneksi runtime PostgreSQL. Kosongkan agar setup Docker otomatis.                          |
+| `MIGRATION_DATABASE_URL` | Tidak | Koneksi langsung untuk migrasi bila `DATABASE_URL` memakai pooler.                         |
+| `POSTGRES_PORT`          | Tidak | Port database lokal tetap. Default: port tinggi acak.                                      |
 
 Jangan commit `.env.local`, kredensial, atau connection string.
 
 ## Perintah npm
 
-| Perintah | Fungsi |
-| -------- | ------ |
-| `npm run setup` | Install, buat env, jalankan PostgreSQL, migrasi, diagnosa |
-| `npm run dev` | Siapkan database lalu jalankan dev server |
-| `npm run build` | Build produksi ke `.output` |
-| `npm start` | Jalankan hasil build |
-| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
-| `npm run check` | Lint + typecheck + unit/integration test |
-| `npm test` | Test setup, migrasi, dan isolasi data dengan PostgreSQL disposable |
-| `npm run test:e2e` | Test browser Playwright (port 3101) |
-| `npm run test:setup` | Verifikasi setup baru, retry, dan persistensi data |
-| `npm run format` | Format Prettier |
-| `npm run doctor` | Cek env, database, tabel auth, dan file AI |
-| `npm run db:generate` | Buat SQL migrasi setelah ubah schema |
-| `npm run db:migrate` | Terapkan migrasi |
-| `npm run db:seed` | Isi data contoh Dewandra Grup |
-| `npm run db:studio` | Buka Drizzle Studio |
-| `npm run db:up` / `db:down` / `db:status` / `db:logs` | Kelola database Docker |
-| `npm run role:set -- <email> <role>` | Ubah role akun (`admin`/`user`) |
+| Perintah                                              | Fungsi                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run setup`                                       | Install, buat env, jalankan PostgreSQL, migrasi, diagnosa          |
+| `npm run dev`                                         | Siapkan database lalu jalankan dev server                          |
+| `npm run dev:proxy`                                   | Jalankan proxy domain lokal `dewandra.localhost:8080`              |
+| `npm run build`                                       | Build produksi ke `.output`                                        |
+| `npm start`                                           | Jalankan hasil build                                               |
+| `npm run lint` / `npm run typecheck`                  | ESLint / TypeScript                                                |
+| `npm run check`                                       | Lint + typecheck + unit/integration test                           |
+| `npm test`                                            | Test setup, migrasi, dan isolasi data dengan PostgreSQL disposable |
+| `npm run test:e2e`                                    | Test browser Playwright (port 3101)                                |
+| `npm run test:setup`                                  | Verifikasi setup baru, retry, dan persistensi data                 |
+| `npm run format`                                      | Format Prettier                                                    |
+| `npm run doctor`                                      | Cek env, database, tabel auth, dan file AI                         |
+| `npm run db:generate`                                 | Buat SQL migrasi setelah ubah schema                               |
+| `npm run db:migrate`                                  | Terapkan migrasi                                                   |
+| `npm run db:seed`                                     | Isi data contoh Dewandra Grup                                      |
+| `npm run db:studio`                                   | Buka Drizzle Studio                                                |
+| `npm run db:up` / `db:down` / `db:status` / `db:logs` | Kelola database Docker                                             |
+| `npm run role:set -- <email> <role>`                  | Ubah role akun (`admin`/`user`)                                    |
 
 Test membutuhkan Docker karena menjalankan PostgreSQL disposable terpisah; database aplikasi tidak tersentuh. Untuk e2e pertama kali: `npx playwright install chromium`, lalu `npm run build`.
 
@@ -159,13 +181,13 @@ Test membutuhkan Docker karena menjalankan PostgreSQL disposable terpisah; datab
 
 Migrasi berada di `drizzle/` dan **wajib ikut di-commit** bersama `drizzle/meta`:
 
-| Migrasi | Isi |
-| ------- | --- |
-| `0000_auth.sql` | Tabel Better Auth (user, session, account, verification) |
-| `0001_notes.sql` | Tabel notes contoh |
-| `0002_roles.sql` | Kolom role |
+| Migrasi                         | Isi                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `0000_auth.sql`                 | Tabel Better Auth (user, session, account, verification)                                                   |
+| `0001_notes.sql`                | Tabel notes contoh                                                                                         |
+| `0002_roles.sql`                | Kolom role                                                                                                 |
 | `0003_known_lenny_balinger.sql` | Toko, produk, pemasok, penjualan, pembelian, mutasi stok, kontak, proyek, profil perusahaan, log aktivitas |
-| `0004_chunky_bullseye.sql` | Pesanan (`orders`, `order_items`) + enum fulfillment/status dan metode bayar QRIS |
+| `0004_chunky_bullseye.sql`      | Pesanan (`orders`, `order_items`) + enum fulfillment/status dan metode bayar QRIS                          |
 
 Schema Drizzle ada di `src/db/schema/` (satu tabel per file, diekspor dari `index.ts`), mencakup: `stores`, `products`, `suppliers`, `sales`, `sale_items`, `purchases`, `purchase_items`, `stock_movements`, `orders`, `order_items`, `contact_messages`, `projects`, `company_profile`, `activity_logs`, serta tabel auth.
 
@@ -219,38 +241,38 @@ Konvensi penting:
 
 **Publik**
 
-| Path | Halaman |
-| ---- | ------- |
-| `/` | Beranda lima layanan |
-| `/katalog` | Katalog produk + filter toko |
-| `/checkout` | Checkout pesanan |
-| `/lacak-pesanan` | Lacak pesanan (`?kode=...`) |
-| `/profil-kontak` | Profil perusahaan & kontak |
-| `/sign-in`, `/sign-up` | Autentikasi |
+| Path                   | Halaman                      |
+| ---------------------- | ---------------------------- |
+| `/`                    | Beranda lima layanan         |
+| `/katalog`             | Katalog produk + filter toko |
+| `/checkout`            | Checkout pesanan             |
+| `/lacak-pesanan`       | Lacak pesanan (`?kode=...`)  |
+| `/profil-kontak`       | Profil perusahaan & kontak   |
+| `/sign-in`, `/sign-up` | Autentikasi                  |
 
 **Internal (perlu login)**
 
-| Path | Halaman |
-| ---- | ------- |
-| `/dashboard` | Dashboard pemilik |
-| `/kasir` | Kasir transaksi |
-| `/katalog-pemilik` | Katalog internal |
-| `/pesanan` | Kelola pesanan masuk |
-| `/stok` | Stok, pembelian, penyesuaian |
-| `/riwayat` | Riwayat transaksi |
-| `/pengguna` | Kelola pengguna |
-| `/admin` | Contoh halaman khusus admin |
+| Path               | Halaman                      |
+| ------------------ | ---------------------------- |
+| `/dashboard`       | Dashboard pemilik            |
+| `/kasir`           | Kasir transaksi              |
+| `/katalog-pemilik` | Katalog internal             |
+| `/pesanan`         | Kelola pesanan masuk         |
+| `/stok`            | Stok, pembelian, penyesuaian |
+| `/riwayat`         | Riwayat transaksi            |
+| `/pengguna`        | Kelola pengguna              |
+| `/admin`           | Contoh halaman khusus admin  |
 
 **API**
 
-| Endpoint | Fungsi |
-| -------- | ------ |
-| `/api/auth/*` | Handler Better Auth |
-| `/api/orders` | Buat & daftar pesanan |
-| `/api/orders/lookup` | Cari pesanan (kode + telepon) |
-| `/api/orders/$id` | Detail/ubah status pesanan |
-| `/api/orders/proof`, `/api/orders/$id/proof` | Unggah/hapus bukti bayar |
-| `/api/notes`, `/api/admin/notes` | Contoh CRUD notes dan permission admin |
+| Endpoint                                     | Fungsi                                 |
+| -------------------------------------------- | -------------------------------------- |
+| `/api/auth/*`                                | Handler Better Auth                    |
+| `/api/orders`                                | Buat & daftar pesanan                  |
+| `/api/orders/lookup`                         | Cari pesanan (kode + telepon)          |
+| `/api/orders/$id`                            | Detail/ubah status pesanan             |
+| `/api/orders/proof`, `/api/orders/$id/proof` | Unggah/hapus bukti bayar               |
+| `/api/notes`, `/api/admin/notes`             | Contoh CRUD notes dan permission admin |
 
 ## Peran dan akses
 
@@ -289,16 +311,16 @@ Dockerfile hanya untuk produksi; pengembangan lokal tetap memakai `npm run dev` 
 
 ## Dokumentasi tambahan
 
-| Dokumen | Isi |
-| ------- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | Arsitektur aplikasi |
-| [`docs/backend.md`](docs/backend.md) | Pola API, service, validasi, role |
-| [`docs/local-development.md`](docs/local-development.md) | Alur setup & database lokal |
-| [`docs/deployment.md`](docs/deployment.md) | Deployment produksi |
-| [`docs/ai-workflow.md`](docs/ai-workflow.md) | Setup Context7 dan skill agen |
-| [`docs/prompts.md`](docs/prompts.md) | Contoh prompt pengembangan |
-| [`docs/derivatives.md`](docs/derivatives.md) | Membuat varian dari starter |
-| [`docs/variant.md`](docs/variant.md) | Perbedaan dari base Next.js |
+| Dokumen                                                  | Isi                               |
+| -------------------------------------------------------- | --------------------------------- |
+| [`docs/architecture.md`](docs/architecture.md)           | Arsitektur aplikasi               |
+| [`docs/backend.md`](docs/backend.md)                     | Pola API, service, validasi, role |
+| [`docs/local-development.md`](docs/local-development.md) | Alur setup & database lokal       |
+| [`docs/deployment.md`](docs/deployment.md)               | Deployment produksi               |
+| [`docs/ai-workflow.md`](docs/ai-workflow.md)             | Setup Context7 dan skill agen     |
+| [`docs/prompts.md`](docs/prompts.md)                     | Contoh prompt pengembangan        |
+| [`docs/derivatives.md`](docs/derivatives.md)             | Membuat varian dari starter       |
+| [`docs/variant.md`](docs/variant.md)                     | Perbedaan dari base Next.js       |
 
 ## Lisensi
 

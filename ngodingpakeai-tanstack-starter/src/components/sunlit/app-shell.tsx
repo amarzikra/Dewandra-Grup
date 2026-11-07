@@ -134,7 +134,11 @@ export function AppShell({ children, title, user }: AppShellProps) {
       </a>
 
       <aside className="app-shell-rail">
-        <Link className="app-shell-brand" to="/" aria-label="Dewandra Grup — Beranda">
+        <Link
+          className="app-shell-brand"
+          to="/"
+          aria-label="Dewandra Grup — Beranda"
+        >
           <span className="app-shell-brand-mark" aria-hidden="true">
             DG
           </span>
@@ -144,11 +148,7 @@ export function AppShell({ children, title, user }: AppShellProps) {
           </span>
         </Link>
 
-        <nav
-          className="app-shell-nav"
-          aria-label="Navigasi utama"
-          ref={navRef}
-        >
+        <nav className="app-shell-nav" aria-label="Navigasi utama" ref={navRef}>
           {NAV_SECTIONS.map((section) => (
             <div className="app-shell-nav-section" key={section.label}>
               <span className="app-shell-nav-label">{section.label}</span>
@@ -159,9 +159,7 @@ export function AppShell({ children, title, user }: AppShellProps) {
                     className="app-shell-nav-link"
                     key={item.key}
                     to={item.to}
-                    aria-current={
-                      activeKey === item.key ? "page" : undefined
-                    }
+                    aria-current={activeKey === item.key ? "page" : undefined}
                   >
                     <Icon
                       className="app-shell-nav-icon"
@@ -174,6 +172,22 @@ export function AppShell({ children, title, user }: AppShellProps) {
               })}
             </div>
           ))}
+          <div className="app-shell-nav-section">
+            <span className="app-shell-nav-label">Integrasi</span>
+            <a
+              className="app-shell-nav-link"
+              href="/api/sso/start"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Package
+                className="app-shell-nav-icon"
+                size={18}
+                aria-hidden="true"
+              />
+              Buka Stok
+            </a>
+          </div>
         </nav>
 
         <div className="app-shell-user">
