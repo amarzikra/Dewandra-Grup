@@ -52,14 +52,25 @@ function fixture(parent) {
   return source;
 }
 
+function linkDirectory(target, path) {
+  symlinkSync(target, path, process.platform === "win32" ? "junction" : "dir");
+}
+
 test("a derivative preserves base files and provenance while excluding local state", () => {
   const parent = mkdtempSync(resolve(tmpdir(), "starter-variant-"));
   try {
     const source = fixture(parent);
-    symlinkSync(
-      resolve(source, ".env.local"),
-      resolve(source, "src/leaked-secret"),
-    );
+    if (process.platform === "win32") {
+      const leakTarget = resolve(parent, "leak-target");
+      mkdirSync(leakTarget, { recursive: true });
+      writeFileSync(resolve(leakTarget, "secret.txt"), "private-link-data");
+      linkDirectory(leakTarget, resolve(source, "src/leaked-secret"));
+    } else {
+      symlinkSync(
+        resolve(source, ".env.local"),
+        resolve(source, "src/leaked-secret"),
+      );
+    }
     const target = createVariant(
       "dashboard",
       resolve(parent, "dashboard"),
@@ -117,7 +128,7 @@ test("a derivative refuses overwrites, nested destinations, and paths through a 
       () => createVariant("dashboard", resolve(source, "child"), source),
       /outside/,
     );
-    symlinkSync(source, resolve(parent, "alias"), "dir");
+    linkDirectory(source, resolve(parent, "alias"));
     assert.throws(
       () => createVariant("dashboard", resolve(parent, "alias/child"), source),
       /outside/,
