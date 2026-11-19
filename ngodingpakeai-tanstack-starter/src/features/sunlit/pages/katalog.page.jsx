@@ -5,6 +5,13 @@ import { useCart } from "@/features/sunlit/cart";
 import { formatPrice } from "@/features/sunlit/format";
 
 function getStatus(product) {
+  if (!product.inventoryLinked) {
+    return {
+      label: "Belum tertaut",
+      tone: "warning",
+      icon: "lucide:link-2-off",
+    };
+  }
   if (product.stock === 0) {
     return { label: "Habis", tone: "danger", icon: "lucide:x-circle" };
   }
@@ -74,7 +81,7 @@ function ProductCard({ product, onOpen, onAdd, isOwner }) {
             <button
               type="button"
               className="catalog-add-button"
-              disabled={product.stock === 0}
+              disabled={!product.inventoryLinked || product.stock === 0}
               onClick={() => onAdd(product)}
             >
               <iconify-icon
@@ -154,6 +161,11 @@ export default function Page({ mode = "public", catalog }) {
   }
 
   function addProduct(product) {
+    if (!product.inventoryLinked) {
+      setAdded(`${product.name} belum tertaut ke aplikasi stok.`);
+      window.setTimeout(() => setAdded(""), 2500);
+      return;
+    }
     cart.add(
       {
         productId: product.id,
@@ -193,13 +205,31 @@ export default function Page({ mode = "public", catalog }) {
         </div>
         <span className="catalog-sample-chip">
           <iconify-icon
-            icon="lucide:database"
+            icon={
+              catalog?.stockSource === "live" ? "lucide:radio" : "lucide:database"
+            }
             aria-hidden="true"
             style={{ fontSize: "14px" }}
           ></iconify-icon>
-          Stok terbaru
+          {catalog?.stockSource === "live"
+            ? "Stok live"
+            : catalog?.stockSource === "cache"
+              ? "Cache stok"
+              : "Stok belum tertaut"}
         </span>
       </header>
+
+      {catalog?.stockSource !== "live" ? (
+        <div className="integration-banner">
+          <iconify-icon
+            icon="lucide:info"
+            aria-hidden="true"
+            style={{ flex: "0 0 auto", fontSize: "16px" }}
+          ></iconify-icon>
+          {catalog?.stockMessage ??
+            "Stok sementara memakai data cache. Produk yang belum tertaut tidak dapat ditambahkan ke keranjang."}
+        </div>
+      ) : null}
 
       <section className="catalog-filter-panel" aria-label="Filter katalog">
         <div className="catalog-filter-grid">
@@ -322,8 +352,8 @@ export default function Page({ mode = "public", catalog }) {
           style={{ flex: "0 0 auto", fontSize: "14px" }}
         ></iconify-icon>
         {isOwner
-          ? "Data stok berasal dari database toko. Perubahan stok dicatat saat transaksi atau penyesuaian."
-          : "Pesanan online diverifikasi admin. Stok dapat berubah sebelum pembayaran dikonfirmasi."}
+          ? "Stok berasal dari aplikasi stok. Produk yang belum tertaut ditandai dan tidak dapat dijual."
+          : "Stok mengikuti aplikasi stok. Pesanan online diverifikasi admin sebelum diproses."}
       </p>
 
       {!isOwner && cart.count > 0 ? (
@@ -420,7 +450,7 @@ export default function Page({ mode = "public", catalog }) {
                   <button
                     type="button"
                     className="catalog-dialog-primary"
-                    disabled={selected.stock === 0}
+                    disabled={!selected.inventoryLinked || selected.stock === 0}
                     onClick={() => {
                       addProduct(selected);
                       dialogRef.current?.close();

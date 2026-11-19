@@ -16,3 +16,5 @@ export * from "./contact-messages";
 export * from "./projects";
 export * from "./company-profile";
 export * from "./activity-logs";
+export * from "./inventory-store-links";
+export * from "./inventory-product-links";

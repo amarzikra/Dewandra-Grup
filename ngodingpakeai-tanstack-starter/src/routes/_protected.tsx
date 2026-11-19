@@ -14,6 +14,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/pesanan": "Pesanan Online",
   "/riwayat": "Riwayat Transaksi",
   "/stok": "Stok & Pembelian",
+  "/sumber-stok": "Sumber Stok",
   "/pengguna": "Pengguna & Akses",
   "/admin": "Admin",
 };

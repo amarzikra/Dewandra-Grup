@@ -1,117 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { companyProfile, storeLogos } from "@/config/dewandra";
 
-const STORES = [
-  { id: "pupuk", name: "Rezeki Tani" },
-  { id: "bangunan", name: "Central Jaya Bangunan" },
-  { id: "atk", name: "Dewi Foto Copy" },
-  { id: "listrik", name: "Gemilang Elektronik" },
-  { id: "furniture", name: "Kasandra Furniture" },
-];
-
-const PRODUCTS = [
-  {
-    id: "pupuk-urea",
-    storeId: "pupuk",
-    name: "Pupuk Urea 50 kg",
-    sku: "PUP-001",
-    barcode: "899000100001",
-    price: 285000,
-    unit: "karung",
-    stock: 42,
-  },
-  {
-    id: "pupuk-npk",
-    storeId: "pupuk",
-    name: "Pupuk NPK 25 kg",
-    sku: "PUP-002",
-    barcode: "899000100002",
-    price: 195000,
-    unit: "karung",
-    stock: 8,
-  },
-  {
-    id: "bangunan-semen",
-    storeId: "bangunan",
-    name: "Semen Portland 50 kg",
-    sku: "BGN-001",
-    barcode: "899000200001",
-    price: 68000,
-    unit: "sak",
-    stock: 120,
-  },
-  {
-    id: "bangunan-cat",
-    storeId: "bangunan",
-    name: "Cat Tembok 5 kg",
-    sku: "BGN-002",
-    barcode: "899000200002",
-    price: 145000,
-    unit: "pail",
-    stock: 14,
-  },
-  {
-    id: "atk-kertas",
-    storeId: "atk",
-    name: "Kertas A4 80 gsm",
-    sku: "ATK-001",
-    barcode: "899000300001",
-    price: 55000,
-    unit: "rim",
-    stock: 36,
-  },
-  {
-    id: "atk-pulpen",
-    storeId: "atk",
-    name: "Pulpen Gel 0,5 mm",
-    sku: "ATK-002",
-    barcode: "899000300002",
-    price: 3500,
-    unit: "pcs",
-    stock: 150,
-  },
-  {
-    id: "listrik-lampu",
-    storeId: "listrik",
-    name: "Lampu LED 12 W",
-    sku: "LSK-001",
-    barcode: "899000400001",
-    price: 32000,
-    unit: "pcs",
-    stock: 24,
-  },
-  {
-    id: "listrik-kabel",
-    storeId: "listrik",
-    name: "Kabel NYM 2x1,5 mm",
-    sku: "LSK-002",
-    barcode: "899000400002",
-    price: 12500,
-    unit: "meter",
-    stock: 80,
-  },
-  {
-    id: "furniture-kursi",
-    storeId: "furniture",
-    name: "Kursi Kayu Jati",
-    sku: "FUR-001",
-    barcode: "899000500001",
-    price: 850000,
-    unit: "pcs",
-    stock: 6,
-  },
-  {
-    id: "furniture-meja",
-    storeId: "furniture",
-    name: "Meja Kerja 120 cm",
-    sku: "FUR-002",
-    barcode: "899000500002",
-    price: 1250000,
-    unit: "pcs",
-    stock: 3,
-  },
-];
-
 function formatPrice(value) {
   return "Rp " + value.toLocaleString("id-ID");
 }
@@ -135,9 +24,10 @@ function formatInvoiceNumber(sequence) {
   );
 }
 
-export default function Page() {
-  const [storeId, setStoreId] = useState("bangunan");
-  const [products, setProducts] = useState(PRODUCTS);
+export default function Page({ catalog }) {
+  const stores = catalog?.stores ?? [];
+  const products = catalog?.products ?? [];
+  const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [search, setSearch] = useState("");
   const [barcode, setBarcode] = useState("");
   const [cart, setCart] = useState([]);
@@ -166,12 +56,16 @@ export default function Page() {
     };
   }, [receipt]);
 
-  const selectedStore = STORES.find((store) => store.id === storeId) || STORES[0];
+  const selectedStore = stores.find((store) => store.id === storeId) || {
+    id: "",
+    name: "-",
+    slug: "",
+  };
   const storeProducts = products.filter((product) => product.storeId === storeId);
   const normalizedSearch = search.trim().toLowerCase();
   const filteredProducts = storeProducts.filter((product) => {
     if (!normalizedSearch) return true;
-    return [product.name, product.sku, product.barcode]
+    return [product.name, product.sku, product.barcode ?? ""]
       .join(" ")
       .toLowerCase()
       .includes(normalizedSearch);
@@ -193,15 +87,18 @@ export default function Page() {
   const itemCount = cartLines.reduce((sum, line) => sum + line.qty, 0);
   const paidAmount = Number(amountPaid) || 0;
   const change = paidAmount - total;
-  const canSave = cartLines.length > 0 && (paymentMethod === "transfer" || paidAmount >= total);
-  const saveReason =
-    cartLines.length === 0
-      ? "Tambahkan barang untuk menyimpan transaksi."
-      : paymentMethod === "cash" && paidAmount < total
-        ? "Uang diterima belum mencukupi."
-        : "Stok akan berkurang setelah transaksi disimpan.";
+  const canSave = false;
+  const saveReason = cartLines.length
+    ? "Pencatatan penjualan aktif setelah integrasi transaksi tahap berikutnya. Stok tetap read-only."
+    : "Tambahkan barang untuk memeriksa ketersediaan stok.";
 
   function addToCart(product) {
+    if (!product.inventoryLinked) {
+      setNotice(
+        "Produk " + product.name + " belum tertaut ke aplikasi stok.",
+      );
+      return;
+    }
     if (product.stock <= 0) {
       setNotice("Stok " + product.name + " habis.");
       return;
@@ -233,7 +130,8 @@ export default function Page() {
     }
     const product = storeProducts.find(
       (candidate) =>
-        candidate.barcode.toLowerCase() === code || candidate.sku.toLowerCase() === code
+        (candidate.barcode ?? "").toLowerCase() === code ||
+        candidate.sku.toLowerCase() === code,
     );
     if (!product) {
       setNotice("Barcode tidak ditemukan di " + selectedStore.name + ".");
@@ -294,13 +192,6 @@ export default function Page() {
       change: changeAmount,
     };
 
-    setProducts((previous) =>
-      previous.map((product) => {
-        const line = cart.find((item) => item.productId === product.id);
-        if (!line) return product;
-        return { ...product, stock: Math.max(0, product.stock - line.qty) };
-      })
-    );
     setReceipt(nextReceipt);
     setInvoiceSeq((previous) => previous + 1);
     setCart([]);
@@ -329,7 +220,10 @@ export default function Page() {
         <div className="kasir-header-copy">
           <p className="kasir-kicker">Ruang kasir</p>
           <h1 className="kasir-title">Kasir</h1>
-          <p className="kasir-lede">Catat penjualan dan kurangi stok secara otomatis.</p>
+          <p className="kasir-lede">
+            Periksa stok nyata sebelum mencatat penjualan. Stok dikelola di
+            aplikasi stok.
+          </p>
         </div>
         <div className="kasir-header-actions">
           <div className="kasir-store-field">
@@ -342,7 +236,7 @@ export default function Page() {
               value={storeId}
               onChange={(event) => handleStoreChange(event.target.value)}
             >
-              {STORES.map((store) => (
+              {stores.map((store) => (
                 <option value={store.id} key={store.id}>
                   {store.name}
                 </option>
@@ -350,11 +244,31 @@ export default function Page() {
             </select>
           </div>
           <span className="kasir-chip">
-            <iconify-icon icon="lucide:info" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
-            Data contoh
+            <iconify-icon
+              icon={
+                catalog?.stockSource === "live"
+                  ? "lucide:radio"
+                  : "lucide:database"
+              }
+              aria-hidden="true"
+              style={{ fontSize: "14px" }}
+            ></iconify-icon>
+            {catalog?.stockSource === "live" ? "Stok live" : "Cache stok"}
           </span>
         </div>
       </header>
+
+      {catalog?.stockSource !== "live" ? (
+        <div className="integration-banner">
+          <iconify-icon
+            icon="lucide:info"
+            aria-hidden="true"
+            style={{ flex: "0 0 auto", fontSize: "16px" }}
+          ></iconify-icon>
+          {catalog?.stockMessage ??
+            "Stok sementara memakai data cache dari aplikasi stok."}
+        </div>
+      ) : null}
 
       <div className="kasir-grid">
         <section className="kasir-panel">
@@ -423,8 +337,12 @@ export default function Page() {
           <div className="kasir-product-list">
             {filteredProducts.length > 0 ? (
               filteredProducts.map((product) => {
-                const isLow = product.stock > 0 && product.stock <= 10;
-                const isOut = product.stock === 0;
+                const isUnlinked = !product.inventoryLinked;
+                const isLow =
+                  !isUnlinked &&
+                  product.stock > 0 &&
+                  product.stock <= product.minStock;
+                const isOut = !isUnlinked && product.stock === 0;
                 return (
                   <div className="kasir-product-row" key={product.id}>
                     <div className="kasir-product-copy">
@@ -433,9 +351,21 @@ export default function Page() {
                         {product.sku} ·{" "}
                         <span
                           className="kasir-stock"
-                          data-tone={isOut ? "danger" : isLow ? "warning" : "neutral"}
+                          data-tone={
+                            isUnlinked
+                              ? "warning"
+                              : isOut
+                                ? "danger"
+                                : isLow
+                                  ? "warning"
+                                  : "neutral"
+                          }
                         >
-                          {isOut ? "Habis" : "Stok " + product.stock}
+                          {isUnlinked
+                            ? "Belum tertaut"
+                            : isOut
+                              ? "Habis"
+                              : "Stok " + product.stock}
                         </span>
                       </span>
                     </div>
@@ -443,11 +373,11 @@ export default function Page() {
                     <button
                       type="button"
                       className="kasir-add"
-                      disabled={isOut}
+                      disabled={isOut || isUnlinked}
                       onClick={() => addToCart(product)}
                     >
                       <iconify-icon icon="lucide:plus" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
-                      {isOut ? "Habis" : "Tambah"}
+                      {isUnlinked ? "Belum" : isOut ? "Habis" : "Tambah"}
                     </button>
                   </div>
                 );
@@ -669,8 +599,8 @@ export default function Page() {
 
       <p className="kasir-sample-note">
         <iconify-icon icon="lucide:info" aria-hidden="true" style={{ flex: "0 0 auto", fontSize: "14px" }}></iconify-icon>
-        Data barang contoh. Stok pada halaman ini hanya berubah selama prototype dibuka dan
-        tidak tersimpan permanen.
+        Stok dibaca dari aplikasi stok dan tidak diubah dari halaman ini.
+        Pencatatan transaksi akan diaktifkan pada integrasi tahap berikutnya.
       </p>
 
       <div className="kasir-toast-region" role="status" aria-live="polite" aria-atomic="true">
@@ -782,7 +712,8 @@ export default function Page() {
             </div>
 
             <p className="kasir-receipt-note">
-              Struk contoh. Pencetakan struk belum terhubung pada prototype.
+              Struk belum disimpan. Pencatatan transaksi akan aktif pada tahap
+              integrasi berikutnya.
             </p>
 
             <div className="kasir-receipt-actions">

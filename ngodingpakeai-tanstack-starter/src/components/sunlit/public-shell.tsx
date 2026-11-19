@@ -71,9 +71,13 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
           </nav>
 
           <div className="public-shell-actions">
-            <Link className="public-shell-cart" to="/checkout">
+            <Link
+              className="public-shell-cart"
+              to="/checkout"
+              aria-label="Keranjang"
+            >
               <ShoppingBag size={16} aria-hidden="true" />
-              Keranjang
+              <span className="public-shell-cart-label">Keranjang</span>
               {count > 0 ? (
                 <span className="public-shell-cart-count">{count}</span>
               ) : null}

@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import {
   BookOpen,
+  Boxes,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -88,6 +89,7 @@ function activeKeyFor(pathname: string) {
   if (pathname === "/pesanan") return "pesanan";
   if (pathname === "/riwayat") return "riwayat";
   if (pathname === "/stok") return "stok";
+  if (pathname === "/sumber-stok") return "sumber-stok";
   if (pathname === "/pengguna") return "pengguna";
   return "";
 }
@@ -174,6 +176,20 @@ export function AppShell({ children, title, user }: AppShellProps) {
           ))}
           <div className="app-shell-nav-section">
             <span className="app-shell-nav-label">Integrasi</span>
+            <Link
+              className="app-shell-nav-link"
+              to="/sumber-stok"
+              aria-current={
+                activeKey === "sumber-stok" ? "page" : undefined
+              }
+            >
+              <Boxes
+                className="app-shell-nav-icon"
+                size={18}
+                aria-hidden="true"
+              />
+              Sumber stok
+            </Link>
             <a
               className="app-shell-nav-link"
               href="/api/sso/start"

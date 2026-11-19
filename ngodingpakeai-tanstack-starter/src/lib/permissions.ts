@@ -9,6 +9,7 @@ import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 export const statement = {
   ...defaultStatements,
   notes: ["read-any", "delete-any"],
+  inventory: ["read", "manage"],
 } as const;
 
 export const ac = createAccessControl(statement);
@@ -20,6 +21,7 @@ export const roles = {
   admin: ac.newRole({
     ...adminAc.statements,
     notes: ["read-any", "delete-any"],
+    inventory: ["read", "manage"],
   }),
 } as const;
 

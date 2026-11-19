@@ -22,6 +22,7 @@ import { Route as ProtectedPenggunaRouteImport } from './routes/_protected/pengg
 import { Route as ProtectedPesananRouteImport } from './routes/_protected/pesanan'
 import { Route as ProtectedRiwayatRouteImport } from './routes/_protected/riwayat'
 import { Route as ProtectedStokRouteImport } from './routes/_protected/stok'
+import { Route as ProtectedSumberStokRouteImport } from './routes/_protected/sumber-stok'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicCheckoutRouteImport } from './routes/_public/checkout'
 import { Route as PublicKatalogRouteImport } from './routes/_public/katalog'
@@ -35,6 +36,7 @@ import { Route as ApiOrdersIdRouteImport } from './routes/api/orders/$id'
 import { Route as ApiOrdersLookupRouteImport } from './routes/api/orders/lookup'
 import { Route as ApiOrdersProofRouteImport } from './routes/api/orders/proof'
 import { Route as ApiSsoStartRouteImport } from './routes/api/sso/start'
+import { Route as ApiAdminInventoryIndexRouteImport } from './routes/api/admin/inventory/index'
 import { Route as ApiAdminNotesIndexRouteImport } from './routes/api/admin/notes/index'
 import { Route as ApiAdminNotesIdRouteImport } from './routes/api/admin/notes/$id'
 import { Route as ApiOrdersIdProofRouteImport } from './routes/api/orders/$id/proof'
@@ -99,6 +101,11 @@ const ProtectedRiwayatRoute = ProtectedRiwayatRouteImport.update({
 const ProtectedStokRoute = ProtectedStokRouteImport.update({
   id: '/stok',
   path: '/stok',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedSumberStokRoute = ProtectedSumberStokRouteImport.update({
+  id: '/sumber-stok',
+  path: '/sumber-stok',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
@@ -166,6 +173,11 @@ const ApiSsoStartRoute = ApiSsoStartRouteImport.update({
   path: '/api/sso/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminInventoryIndexRoute = ApiAdminInventoryIndexRouteImport.update({
+  id: '/api/admin/inventory/',
+  path: '/api/admin/inventory/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminNotesIndexRoute = ApiAdminNotesIndexRouteImport.update({
   id: '/api/admin/notes/',
   path: '/api/admin/notes/',
@@ -194,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/pesanan': typeof ProtectedPesananRoute
   '/riwayat': typeof ProtectedRiwayatRoute
   '/stok': typeof ProtectedStokRoute
+  '/sumber-stok': typeof ProtectedSumberStokRoute
   '/checkout': typeof PublicCheckoutRoute
   '/katalog': typeof PublicKatalogRoute
   '/lacak-pesanan': typeof PublicLacakPesananRoute
@@ -208,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
+  '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -222,6 +236,7 @@ export interface FileRoutesByTo {
   '/pesanan': typeof ProtectedPesananRoute
   '/riwayat': typeof ProtectedRiwayatRoute
   '/stok': typeof ProtectedStokRoute
+  '/sumber-stok': typeof ProtectedSumberStokRoute
   '/checkout': typeof PublicCheckoutRoute
   '/katalog': typeof PublicKatalogRoute
   '/lacak-pesanan': typeof PublicLacakPesananRoute
@@ -236,6 +251,7 @@ export interface FileRoutesByTo {
   '/api/orders': typeof ApiOrdersIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
+  '/api/admin/inventory': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes': typeof ApiAdminNotesIndexRoute
 }
 export interface FileRoutesById {
@@ -253,6 +269,7 @@ export interface FileRoutesById {
   '/_protected/pesanan': typeof ProtectedPesananRoute
   '/_protected/riwayat': typeof ProtectedRiwayatRoute
   '/_protected/stok': typeof ProtectedStokRoute
+  '/_protected/sumber-stok': typeof ProtectedSumberStokRoute
   '/_public/checkout': typeof PublicCheckoutRoute
   '/_public/katalog': typeof PublicKatalogRoute
   '/_public/lacak-pesanan': typeof PublicLacakPesananRoute
@@ -268,6 +285,7 @@ export interface FileRoutesById {
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
+  '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
 }
 export interface FileRouteTypes {
@@ -284,6 +302,7 @@ export interface FileRouteTypes {
     | '/pesanan'
     | '/riwayat'
     | '/stok'
+    | '/sumber-stok'
     | '/checkout'
     | '/katalog'
     | '/lacak-pesanan'
@@ -298,6 +317,7 @@ export interface FileRouteTypes {
     | '/api/orders/'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
+    | '/api/admin/inventory/'
     | '/api/admin/notes/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -312,6 +332,7 @@ export interface FileRouteTypes {
     | '/pesanan'
     | '/riwayat'
     | '/stok'
+    | '/sumber-stok'
     | '/checkout'
     | '/katalog'
     | '/lacak-pesanan'
@@ -326,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/orders'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
+    | '/api/admin/inventory'
     | '/api/admin/notes'
   id:
     | '__root__'
@@ -342,6 +364,7 @@ export interface FileRouteTypes {
     | '/_protected/pesanan'
     | '/_protected/riwayat'
     | '/_protected/stok'
+    | '/_protected/sumber-stok'
     | '/_public/checkout'
     | '/_public/katalog'
     | '/_public/lacak-pesanan'
@@ -357,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/orders/'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
+    | '/api/admin/inventory/'
     | '/api/admin/notes/'
   fileRoutesById: FileRoutesById
 }
@@ -373,6 +397,7 @@ export interface RootRouteChildren {
   ApiNotesIndexRoute: typeof ApiNotesIndexRoute
   ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
   ApiAdminNotesIdRoute: typeof ApiAdminNotesIdRoute
+  ApiAdminInventoryIndexRoute: typeof ApiAdminInventoryIndexRoute
   ApiAdminNotesIndexRoute: typeof ApiAdminNotesIndexRoute
 }
 
@@ -469,6 +494,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedStokRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/sumber-stok': {
+      id: '/_protected/sumber-stok'
+      path: '/sumber-stok'
+      fullPath: '/sumber-stok'
+      preLoaderRoute: typeof ProtectedSumberStokRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_public/': {
       id: '/_public/'
       path: '/'
@@ -560,6 +592,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSsoStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/inventory/': {
+      id: '/api/admin/inventory/'
+      path: '/api/admin/inventory'
+      fullPath: '/api/admin/inventory/'
+      preLoaderRoute: typeof ApiAdminInventoryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/notes/': {
       id: '/api/admin/notes/'
       path: '/api/admin/notes'
@@ -605,6 +644,7 @@ interface ProtectedRouteChildren {
   ProtectedPesananRoute: typeof ProtectedPesananRoute
   ProtectedRiwayatRoute: typeof ProtectedRiwayatRoute
   ProtectedStokRoute: typeof ProtectedStokRoute
+  ProtectedSumberStokRoute: typeof ProtectedSumberStokRoute
 }
 
 const ProtectedRouteChildren: ProtectedRouteChildren = {
@@ -616,6 +656,7 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedPesananRoute: ProtectedPesananRoute,
   ProtectedRiwayatRoute: ProtectedRiwayatRoute,
   ProtectedStokRoute: ProtectedStokRoute,
+  ProtectedSumberStokRoute: ProtectedSumberStokRoute,
 }
 
 const ProtectedRouteWithChildren = ProtectedRoute._addFileChildren(
@@ -666,6 +707,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotesIndexRoute: ApiNotesIndexRoute,
   ApiOrdersIndexRoute: ApiOrdersIndexRoute,
   ApiAdminNotesIdRoute: ApiAdminNotesIdRoute,
+  ApiAdminInventoryIndexRoute: ApiAdminInventoryIndexRoute,
   ApiAdminNotesIndexRoute: ApiAdminNotesIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -39,6 +39,22 @@ const schema = z.object({
       );
     }, "Use an origin, e.g. http://stok.dewandra.localhost:8080.")
     .default("http://stok.dewandra.localhost:8080"),
+  STOK_API_URL: z
+    .url()
+    .refine((value) => {
+      const url = new URL(value);
+      return (
+        ["http:", "https:"].includes(url.protocol) &&
+        url.pathname === "/" &&
+        !url.search &&
+        !url.hash
+      );
+    }, "Use the stock app's server origin, e.g. http://localhost:3001.")
+    .default("http://localhost:3001"),
+  INVENTORY_API_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(16).optional(),
+  ),
   SSO_SHARED_SECRET: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.string().min(32).optional(),
@@ -50,5 +66,7 @@ export const env = schema.parse({
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
   STOK_APP_URL: process.env.STOK_APP_URL,
+  STOK_API_URL: process.env.STOK_API_URL,
+  INVENTORY_API_KEY: process.env.INVENTORY_API_KEY,
   SSO_SHARED_SECRET: process.env.SSO_SHARED_SECRET,
 });

@@ -2,86 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { storeLogos } from "@/config/dewandra";
 
-const STORES = [
-  {
-    id: "pupuk",
-    name: "Rezeki Tani",
-    category: "Pupuk & pertanian",
-    icon: "lucide:sprout",
-    sales: [18.2, 19.5, 21.1, 20.4, 22.8, 24.6],
-    purchases: [10.4, 11.2, 12.1, 11.8, 12.9, 13.8],
-    transactions: [286, 302, 318, 309, 334, 352],
-    inventory: 68.2,
-    lowStock: 0,
-  },
-  {
-    id: "bangunan",
-    name: "Central Jaya Bangunan",
-    category: "Material bangunan",
-    icon: "lucide:hammer",
-    sales: [32.4, 30.8, 35.2, 33.1, 36.7, 38.9],
-    purchases: [18.2, 17.6, 20.4, 19.8, 21.2, 22.6],
-    transactions: [214, 205, 226, 219, 238, 251],
-    inventory: 94.6,
-    lowStock: 1,
-  },
-  {
-    id: "atk",
-    name: "Dewi Foto Copy",
-    category: "Alat tulis kantor",
-    icon: "lucide:pencil",
-    sales: [12.1, 12.8, 13.4, 13.9, 14.2, 15.1],
-    purchases: [6.8, 7.1, 7.6, 7.8, 8.1, 8.5],
-    transactions: [428, 441, 452, 460, 471, 489],
-    inventory: 28.4,
-    lowStock: 3,
-  },
-  {
-    id: "listrik",
-    name: "Gemilang Elektronik",
-    category: "Peralatan listrik",
-    icon: "lucide:plug",
-    sales: [16.8, 17.4, 18.2, 17.9, 19.3, 20.5],
-    purchases: [9.2, 9.8, 10.4, 10.1, 11.2, 11.8],
-    transactions: [196, 203, 211, 208, 219, 228],
-    inventory: 39.8,
-    lowStock: 1,
-  },
-  {
-    id: "furniture",
-    name: "Kasandra Furniture",
-    category: "Mebel & interior",
-    icon: "lucide:sofa",
-    sales: [22.5, 24.1, 23.8, 26.2, 27.4, 29.3],
-    purchases: [13.4, 14.1, 13.9, 15.2, 16.1, 17.5],
-    transactions: [58, 61, 59, 66, 69, 74],
-    inventory: 81.8,
-    lowStock: 0,
-  },
-];
-
-const MONTHS = ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt"];
-
-const PERIOD_OPTIONS = [
-  {
-    value: "current",
-    label: "Bulan ini · Okt 2026",
-    short: "Oktober 2026",
-    monthIndex: 5,
-  },
-  {
-    value: "previous",
-    label: "Bulan lalu · Sep 2026",
-    short: "September 2026",
-    monthIndex: 4,
-  },
-];
-
-const STORE_OPTIONS = [
-  { value: "all", label: "Semua toko" },
-  ...STORES.map((store) => ({ value: store.id, label: store.name })),
-];
-
 const PANEL_STYLE = {
   background: "var(--color-surface)",
   border: "var(--border-hairline) solid var(--color-border)",
@@ -234,7 +154,23 @@ function Metric({ label, value, sub }) {
   );
 }
 
-function FilterBar({ storeId, period, onStoreChange, onPeriodChange, storeLabel, periodLabel }) {
+function sourceLabel(source) {
+  if (source === "live") return "Stok live";
+  if (source === "cache") return "Cache stok";
+  return "Stok belum tertaut";
+}
+
+function FilterBar({
+  storeId,
+  period,
+  stores,
+  periods,
+  stockSource,
+  onStoreChange,
+  onPeriodChange,
+  storeLabel,
+  periodLabel,
+}) {
   return (
     <div className="dashboard-filters">
       <div className="dashboard-filter-row">
@@ -248,9 +184,10 @@ function FilterBar({ storeId, period, onStoreChange, onPeriodChange, storeLabel,
             value={storeId}
             onChange={(event) => onStoreChange(event.target.value)}
           >
-            {STORE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            <option value="all">Semua toko</option>
+            {stores.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.name}
               </option>
             ))}
           </select>
@@ -265,7 +202,7 @@ function FilterBar({ storeId, period, onStoreChange, onPeriodChange, storeLabel,
             value={period}
             onChange={(event) => onPeriodChange(event.target.value)}
           >
-            {PERIOD_OPTIONS.map((option) => (
+            {periods.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -274,11 +211,11 @@ function FilterBar({ storeId, period, onStoreChange, onPeriodChange, storeLabel,
         </div>
         <span className="dashboard-sample-chip">
           <iconify-icon
-            icon="lucide:info"
+            icon={stockSource === "live" ? "lucide:radio" : "lucide:database"}
             aria-hidden="true"
             style={{ fontSize: "14px" }}
           ></iconify-icon>
-          Data contoh
+          {sourceLabel(stockSource)}
         </span>
       </div>
       <p
@@ -291,7 +228,7 @@ function FilterBar({ storeId, period, onStoreChange, onPeriodChange, storeLabel,
         <strong style={{ color: "var(--color-text)", fontWeight: "var(--weight-semibold)" }}>
           {storeLabel}
         </strong>{" "}
-        · {periodLabel}
+        - {periodLabel}
       </p>
     </div>
   );
@@ -308,6 +245,7 @@ function SummaryCard({ stores, periodIndex }) {
       previousPurchases: acc.previousPurchases + store.purchases[previousIndex],
       previousTransactions: acc.previousTransactions + store.transactions[previousIndex],
       inventory: acc.inventory + store.inventory,
+      unlinkedProducts: acc.unlinkedProducts + store.unlinkedProducts,
     }),
     {
       sales: 0,
@@ -317,6 +255,7 @@ function SummaryCard({ stores, periodIndex }) {
       previousPurchases: 0,
       previousTransactions: 0,
       inventory: 0,
+      unlinkedProducts: 0,
     }
   );
 
@@ -344,8 +283,10 @@ function SummaryCard({ stores, periodIndex }) {
           value={formatMillions(totals.inventory)}
           sub={
             <span style={METRIC_SUB_STYLE}>
-              Nilai saat ini
-              {stores.length > 1 ? " · " + stores.length + " toko" : ""}
+              Nilai stok tertaut
+              {totals.unlinkedProducts > 0
+                ? " - " + totals.unlinkedProducts + " produk belum tertaut"
+                : ""}
             </span>
           }
         />
@@ -364,13 +305,13 @@ function SummaryCard({ stores, periodIndex }) {
   );
 }
 
-function ChartCard({ stores, periodIndex, storeLabel }) {
-  const values = MONTHS.map((_, index) =>
+function ChartCard({ stores, months, periodIndex, storeLabel }) {
+  const values = months.map((_, index) =>
     stores.reduce((sum, store) => sum + store.sales[index], 0)
   );
   const max = Math.max(...values, 1);
-  const currentMonth = MONTHS[periodIndex];
-  const accessibleSummary = MONTHS.map(
+  const currentMonth = months[periodIndex];
+  const accessibleSummary = months.map(
     (month, index) => month + ": " + formatMillions(values[index])
   ).join("; ");
 
@@ -403,7 +344,7 @@ function ChartCard({ stores, periodIndex, storeLabel }) {
           const percentage = Math.max(4, (value / max) * 100);
           const isCurrent = index === periodIndex;
           return (
-            <div className="dashboard-chart-col" key={MONTHS[index]}>
+            <div className="dashboard-chart-col" key={months[index]}>
               <div className="dashboard-chart-track">
                 <div
                   className="dashboard-chart-bar-wrap"
@@ -426,7 +367,7 @@ function ChartCard({ stores, periodIndex, storeLabel }) {
         })}
       </div>
       <div className="dashboard-chart-months" aria-hidden="true">
-        {MONTHS.map((month, index) => (
+        {months.map((month, index) => (
           <span
             className="dashboard-chart-month"
             data-current={index === periodIndex ? "true" : "false"}
@@ -442,7 +383,9 @@ function ChartCard({ stores, periodIndex, storeLabel }) {
 }
 
 function AttentionCard({ stores, storeLabel, onAction }) {
-  const alerts = stores.filter((store) => store.lowStock > 0);
+  const alerts = stores.filter(
+    (store) => store.lowStock > 0 || store.unlinkedProducts > 0,
+  );
 
   return (
     <Panel className="dashboard-attention">
@@ -486,7 +429,16 @@ function AttentionCard({ stores, storeLabel, onAction }) {
                     color: "var(--color-text-muted)",
                   }}
                 >
-                  {store.lowStock} barang di bawah stok minimum
+                  {[
+                    store.lowStock > 0
+                      ? store.lowStock + " barang di bawah stok minimum"
+                      : null,
+                    store.unlinkedProducts > 0
+                      ? store.unlinkedProducts + " produk belum tertaut"
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" - ")}
                 </p>
               </div>
               <span className="dashboard-status-chip">
@@ -497,7 +449,9 @@ function AttentionCard({ stores, storeLabel, onAction }) {
                   aria-hidden="true"
                   style={{ fontSize: "14px" }}
                 ></iconify-icon>
-                {store.lowStock} barang
+                {store.lowStock > 0
+                  ? store.lowStock + " barang"
+                  : store.unlinkedProducts + " produk"}
               </span>
             </div>
           ))
@@ -588,7 +542,19 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
             {stores.map((store) => {
               const sales = store.sales[periodIndex];
               const purchases = store.purchases[periodIndex];
-              const hasAlert = store.lowStock > 0;
+              const hasAlert =
+                store.lowStock > 0 || store.unlinkedProducts > 0;
+              const statusText =
+                [
+                  store.lowStock > 0
+                    ? store.lowStock + " barang menipis"
+                    : null,
+                  store.unlinkedProducts > 0
+                    ? store.unlinkedProducts + " belum tertaut"
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" - ") || "Stok aman";
               return (
                 <tr key={store.id}>
                   <td>
@@ -602,7 +568,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                     >
                       <img
                         className="dashboard-store-logo"
-                        src={storeLogos[store.id]}
+                        src={storeLogos[store.slug]}
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -663,7 +629,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                         aria-hidden="true"
                         style={{ fontSize: "14px" }}
                       ></iconify-icon>
-                      {hasAlert ? store.lowStock + " barang menipis" : "Stok aman"}
+                      {statusText}
                     </span>
                   </td>
                 </tr>
@@ -679,16 +645,17 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
   );
 }
 
-export default function Page() {
+export default function Page({ data }) {
+  const stores = data.stores;
+  const periods = data.periods;
   const [storeId, setStoreId] = useState("all");
-  const [period, setPeriod] = useState("current");
+  const [period, setPeriod] = useState(periods[0]?.value ?? "current");
   const navigate = useNavigate();
-  const [notice, setNotice] = useState("");
 
   const periodOption =
-    PERIOD_OPTIONS.find((option) => option.value === period) || PERIOD_OPTIONS[0];
+    periods.find((option) => option.value === period) || periods[0];
   const selectedStores =
-    storeId === "all" ? STORES : STORES.filter((store) => store.id === storeId);
+    storeId === "all" ? stores : stores.filter((store) => store.id === storeId);
   const storeLabel =
     storeId === "all" ? "Semua toko" : selectedStores[0]?.name || "Semua toko";
 
@@ -749,9 +716,24 @@ export default function Page() {
         </div>
       </header>
 
+      {data.stockSource !== "live" ? (
+        <div className="integration-banner">
+          <iconify-icon
+            icon="lucide:info"
+            aria-hidden="true"
+            style={{ flex: "0 0 auto", fontSize: "16px" }}
+          ></iconify-icon>
+          {data.stockMessage ??
+            "Stok sementara memakai cache. Buka aplikasi stok untuk menyegarkan data."}
+        </div>
+      ) : null}
+
       <FilterBar
         storeId={storeId}
         period={period}
+        stores={stores}
+        periods={periods}
+        stockSource={data.stockSource}
         onStoreChange={setStoreId}
         onPeriodChange={setPeriod}
         storeLabel={storeLabel}
@@ -763,6 +745,7 @@ export default function Page() {
       <div className="dashboard-main-grid">
         <ChartCard
           stores={selectedStores}
+          months={data.months}
           periodIndex={periodOption.monthIndex}
           storeLabel={storeLabel}
         />
@@ -785,61 +768,9 @@ export default function Page() {
           aria-hidden="true"
           style={{ flex: "0 0 auto", fontSize: "14px" }}
         ></iconify-icon>
-        Angka di halaman ini adalah data contoh untuk prototype. Belum terhubung
-        ke database atau transaksi nyata.
+        Penjualan dan pembelian berasal dari database Dewandra. Nilai persediaan
+        hanya menghitung produk yang sudah tertaut ke aplikasi stok.
       </p>
-
-      <div
-        className="dashboard-toast-region"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {notice ? (
-          <div className="dashboard-toast">
-            <div
-              style={{
-                display: "flex",
-                flex: 1,
-                flexDirection: "column",
-                gap: "2px",
-              }}
-            >
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "var(--text-label-md)",
-                  fontWeight: "var(--weight-semibold)",
-                  color: "var(--color-text)",
-                }}
-              >
-                Belum tersedia
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "var(--text-body-sm)",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                {notice}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="dashboard-toast-close"
-              aria-label="Tutup pemberitahuan"
-              onClick={() => setNotice("")}
-            >
-              <iconify-icon
-                icon="lucide:x"
-                aria-hidden="true"
-                style={{ fontSize: "16px" }}
-              ></iconify-icon>
-            </button>
-          </div>
-        ) : null}
-      </div>
     </div>
   );
 }
