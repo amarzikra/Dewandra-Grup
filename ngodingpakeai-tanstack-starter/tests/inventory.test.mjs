@@ -9,6 +9,7 @@ import {
   suggestInventoryProduct,
   suggestInventoryStoreCode,
   toProductUnits,
+  toStockQuantity,
   toStockUnits,
   unitConversionError,
 } from "../src/lib/inventory-rules.ts";
@@ -53,6 +54,8 @@ test("inventory rules map stores, units, and conversions", () => {
 
   assert.equal(toProductUnits(6, 50), 300);
   assert.equal(toStockUnits(100, 50), 2);
+  assert.equal(toStockQuantity(101, 50), 2.02);
+  assert.equal(toStockQuantity(1, 1000), 0);
   assert.equal(toProductUnits(Number.NaN, 50), 0);
   assert.equal(toStockUnits(2, 0), 0);
 });

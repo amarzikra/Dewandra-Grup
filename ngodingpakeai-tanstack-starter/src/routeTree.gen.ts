@@ -35,6 +35,7 @@ import { Route as ApiOrdersIndexRouteImport } from './routes/api/orders/index'
 import { Route as ApiOrdersIdRouteImport } from './routes/api/orders/$id'
 import { Route as ApiOrdersLookupRouteImport } from './routes/api/orders/lookup'
 import { Route as ApiOrdersProofRouteImport } from './routes/api/orders/proof'
+import { Route as ApiSalesIndexRouteImport } from './routes/api/sales/index'
 import { Route as ApiSsoStartRouteImport } from './routes/api/sso/start'
 import { Route as ApiAdminInventoryIndexRouteImport } from './routes/api/admin/inventory/index'
 import { Route as ApiAdminNotesIndexRouteImport } from './routes/api/admin/notes/index'
@@ -168,6 +169,11 @@ const ApiOrdersProofRoute = ApiOrdersProofRouteImport.update({
   path: '/api/orders/proof',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSalesIndexRoute = ApiSalesIndexRouteImport.update({
+  id: '/api/sales/',
+  path: '/api/sales/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSsoStartRoute = ApiSsoStartRouteImport.update({
   id: '/api/sso/start',
   path: '/api/sso/start',
@@ -219,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
+  '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/notes': typeof ApiNotesIndexRoute
   '/api/orders': typeof ApiOrdersIndexRoute
+  '/api/sales': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory': typeof ApiAdminInventoryIndexRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
+  '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
@@ -315,6 +324,7 @@ export interface FileRouteTypes {
     | '/api/sso/start'
     | '/api/notes/'
     | '/api/orders/'
+    | '/api/sales/'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory/'
@@ -345,6 +355,7 @@ export interface FileRouteTypes {
     | '/api/sso/start'
     | '/api/notes'
     | '/api/orders'
+    | '/api/sales'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory'
@@ -378,6 +389,7 @@ export interface FileRouteTypes {
     | '/api/sso/start'
     | '/api/notes/'
     | '/api/orders/'
+    | '/api/sales/'
     | '/api/admin/notes/$id'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory/'
@@ -396,6 +408,7 @@ export interface RootRouteChildren {
   ApiSsoStartRoute: typeof ApiSsoStartRoute
   ApiNotesIndexRoute: typeof ApiNotesIndexRoute
   ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
+  ApiSalesIndexRoute: typeof ApiSalesIndexRoute
   ApiAdminNotesIdRoute: typeof ApiAdminNotesIdRoute
   ApiAdminInventoryIndexRoute: typeof ApiAdminInventoryIndexRoute
   ApiAdminNotesIndexRoute: typeof ApiAdminNotesIndexRoute
@@ -585,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOrdersProofRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sales/': {
+      id: '/api/sales/'
+      path: '/api/sales'
+      fullPath: '/api/sales/'
+      preLoaderRoute: typeof ApiSalesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/sso/start': {
       id: '/api/sso/start'
       path: '/api/sso/start'
@@ -706,6 +726,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSsoStartRoute: ApiSsoStartRoute,
   ApiNotesIndexRoute: ApiNotesIndexRoute,
   ApiOrdersIndexRoute: ApiOrdersIndexRoute,
+  ApiSalesIndexRoute: ApiSalesIndexRoute,
   ApiAdminNotesIdRoute: ApiAdminNotesIdRoute,
   ApiAdminInventoryIndexRoute: ApiAdminInventoryIndexRoute,
   ApiAdminNotesIndexRoute: ApiAdminNotesIndexRoute,

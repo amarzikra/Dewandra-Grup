@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { env } from "@/lib/env.server";
+import type {
+  InventoryStockChangeInput,
+  InventoryStockChangeResult,
+} from "@/lib/inventory-types";
 
 const numberValue = z
   .union([z.number(), z.string()])
@@ -28,11 +32,41 @@ const productSchema = z.object({
   updatedAt: z.union([z.string(), z.date()]).optional(),
 });
 
+const stockSchema = z.object({
+  id: z.uuid(),
+  storeId: z.uuid(),
+  name: z.string(),
+  unit: z.string(),
+  currentStock: numberValue,
+  isActive: z.boolean(),
+  updatedAt: z.union([z.string(), z.date()]).optional(),
+});
+
+const stockChangeResultSchema = z.object({
+  orderId: z.uuid(),
+  orderRef: z.string(),
+  action: z.enum(["out", "return_in"]),
+  items: z.array(
+    z.object({
+      productId: z.uuid(),
+      productName: z.string(),
+      unit: z.string(),
+      quantity: numberValue,
+      stockBefore: numberValue,
+      stockAfter: numberValue,
+    }),
+  ),
+  replayed: z.boolean().optional(),
+});
+
 const listSchema = <T extends z.ZodType>(item: T) =>
   z.object({ data: z.array(item) });
 
+const dataSchema = <T extends z.ZodType>(item: T) => z.object({ data: item });
+
 export type InventoryStore = z.infer<typeof storeSchema>;
 export type InventoryProduct = z.infer<typeof productSchema>;
+export type InventoryStock = z.infer<typeof stockSchema>;
 
 export class InventoryClientError extends Error {
   constructor(
@@ -49,7 +83,7 @@ function apiUrl(path: string) {
   return `${env.STOK_API_URL.replace(/\/$/, "")}${path}`;
 }
 
-async function request(path: string) {
+async function request(path: string, init?: RequestInit) {
   if (!env.INVENTORY_API_KEY)
     throw new InventoryClientError(
       "INVENTORY_NOT_CONFIGURED",
@@ -60,9 +94,11 @@ async function request(path: string) {
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
+      ...init,
       headers: {
         authorization: `Bearer ${env.INVENTORY_API_KEY}`,
         accept: "application/json",
+        ...(init?.body ? { "content-type": "application/json" } : {}),
       },
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
@@ -95,7 +131,7 @@ async function request(path: string) {
       errorPayload.success
         ? errorPayload.data.error.message
         : "Aplikasi stok menolak permintaan.",
-      response.status >= 400 && response.status < 500 ? 422 : 502,
+      response.status >= 500 ? 502 : response.status,
     );
   }
 
@@ -116,10 +152,39 @@ export async function fetchInventoryProducts() {
   return payload.data;
 }
 
+export async function fetchInventoryStock(ids: string[]) {
+  const query = new URLSearchParams({ ids: ids.join(",") });
+  const payload = listSchema(stockSchema).parse(
+    await request(`/api/integration/stock?${query.toString()}`),
+  );
+  return payload.data;
+}
+
 export async function fetchInventoryCatalog() {
   const [stores, products] = await Promise.all([
     fetchInventoryStores(),
     fetchInventoryProducts(),
   ]);
   return { stores, products };
+}
+
+async function changeInventoryStock(
+  path: "/api/integration/stock/out" | "/api/integration/stock/return",
+  input: InventoryStockChangeInput,
+): Promise<InventoryStockChangeResult> {
+  const payload = dataSchema(stockChangeResultSchema).parse(
+    await request(path, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  );
+  return payload.data;
+}
+
+export function deductInventoryStock(input: InventoryStockChangeInput) {
+  return changeInventoryStock("/api/integration/stock/out", input);
+}
+
+export function returnInventoryStock(input: InventoryStockChangeInput) {
+  return changeInventoryStock("/api/integration/stock/return", input);
 }

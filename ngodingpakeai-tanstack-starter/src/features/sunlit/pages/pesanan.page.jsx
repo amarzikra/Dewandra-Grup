@@ -46,10 +46,8 @@ export default function PesananPage() {
   const dialogRef = useRef(null);
 
   const selected = orders.find((order) => order.id === selectedId) ?? null;
-  const proofUrl =
-    selected && proof.orderId === selected.id ? proof.url : "";
-  const proofType =
-    selected && proof.orderId === selected.id ? proof.type : "";
+  const proofUrl = selected && proof.orderId === selected.id ? proof.url : "";
+  const proofType = selected && proof.orderId === selected.id ? proof.type : "";
 
   function loadOrders() {
     setLoading(true);
@@ -161,6 +159,7 @@ export default function PesananPage() {
 
   async function runAction(action) {
     if (!selected || busy) return;
+    const previousStatus = selected.status;
     let reason = "";
     if (action === "confirm-payment") {
       const warning =
@@ -205,7 +204,9 @@ export default function PesananPage() {
         action === "confirm-payment"
           ? "Pembayaran dikonfirmasi. Stok sudah dikurangi dan penjualan dicatat."
           : action === "cancel"
-            ? "Pesanan dibatalkan."
+            ? previousStatus === "processing" || previousStatus === "ready"
+              ? "Pesanan dibatalkan dan stok sudah dikembalikan."
+              : "Pesanan dibatalkan."
             : action === "mark-ready"
               ? "Pesanan ditandai siap."
               : "Pesanan diselesaikan.",
@@ -278,7 +279,11 @@ export default function PesananPage() {
 
       <section className="orders-panel" aria-label="Daftar pesanan">
         <div className="orders-toolbar">
-          <div className="orders-tabs" role="tablist" aria-label="Filter status">
+          <div
+            className="orders-tabs"
+            role="tablist"
+            aria-label="Filter status"
+          >
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.value}
@@ -423,10 +428,7 @@ export default function PesananPage() {
             </div>
 
             <p className="orders-dialog-description">
-              {orderStatusDescription(
-                selected.status,
-                selected.paymentMethod,
-              )}
+              {orderStatusDescription(selected.status, selected.paymentMethod)}
             </p>
 
             <div className="orders-detail-grid">
@@ -464,9 +466,7 @@ export default function PesananPage() {
                 ) : null}
                 <p className="orders-info-row">
                   <span>Pembayaran</span>
-                  <strong>
-                    {paymentMethodLabel(selected.paymentMethod)}
-                  </strong>
+                  <strong>{paymentMethodLabel(selected.paymentMethod)}</strong>
                 </p>
               </div>
 
@@ -593,9 +593,12 @@ export default function PesananPage() {
                     : "Selesaikan pesanan"}
                 </button>
               ) : null}
-              {["pending", "awaiting_confirmation", "processing", "ready"].includes(
-                selected.status,
-              ) ? (
+              {[
+                "pending",
+                "awaiting_confirmation",
+                "processing",
+                "ready",
+              ].includes(selected.status) ? (
                 <button
                   className="orders-button orders-button-danger"
                   type="button"

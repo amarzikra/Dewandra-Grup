@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/index.server";
 import {
   orderItems,
@@ -7,11 +7,21 @@ import {
   products,
   saleItems,
   sales,
-  stockMovements,
   stores,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api-error";
+import {
+  deductInventoryStock,
+  returnInventoryStock,
+} from "@/lib/inventory-client.server";
+import type { InventoryStockChangeInput } from "@/lib/inventory-types";
 import { normalizePhone } from "@/lib/phone";
+import {
+  assertOrderStockAvailable,
+  resolveOrderStockItems,
+  toInventoryApiError,
+  toStockChangeItems,
+} from "@/services/order-inventory.service.server";
 import type {
   AttachOrderProofInput,
   CreateOrderInput,
@@ -262,6 +272,10 @@ export async function createOrder(input: CreateOrderInput) {
     );
   }
 
+  await assertOrderStockAvailable(
+    [...quantityByProduct].map(([productId, qty]) => ({ productId, qty })),
+  );
+
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const orderNumber = orderCode();
     try {
@@ -273,7 +287,6 @@ export async function createOrder(input: CreateOrderInput) {
             name: products.name,
             unit: products.unit,
             price: products.sellPrice,
-            stock: products.stockCurrent,
           })
           .from(products)
           .where(
@@ -292,12 +305,6 @@ export async function createOrder(input: CreateOrderInput) {
 
         const rows = productRows.map((product) => {
           const qty = quantityByProduct.get(product.id) ?? 0;
-          if (qty > product.stock)
-            throw new ApiError(
-              422,
-              "INSUFFICIENT_STOCK",
-              `Stok ${product.name} tersisa ${product.stock} ${product.unit}.`,
-            );
           const unitPrice = Number(product.price);
           return {
             storeId: product.storeId,
@@ -512,33 +519,24 @@ export async function applyOrderAction(
           "Pesanan ini tidak memiliki barang.",
         );
 
-      const lockedProducts = await tx
-        .select({
-          id: products.id,
-          name: products.name,
-          stockCurrent: products.stockCurrent,
-        })
-        .from(products)
-        .where(inArray(products.id, items.map((item) => item.productId)))
-        .for("update");
-      const productsById = new Map(
-        lockedProducts.map((product) => [product.id, product]),
+      const resolvedItems = await resolveOrderStockItems(
+        items.map((item) => ({
+          productId: item.productId,
+          qty: item.qty,
+          productName: item.productName,
+          unit: item.unit,
+        })),
       );
-
-      for (const item of items) {
-        const product = productsById.get(item.productId);
-        if (!product)
-          throw new ApiError(
-            409,
-            "PRODUCT_UNAVAILABLE",
-            `Barang ${item.productName} sudah tidak tersedia.`,
-          );
-        if (product.stockCurrent < item.qty)
-          throw new ApiError(
-            409,
-            "INSUFFICIENT_STOCK",
-            `Stok ${product.name} tersisa ${product.stockCurrent}, tidak cukup untuk ${item.qty}.`,
-          );
+      const stockRequest: InventoryStockChangeInput = {
+        orderId: order.id,
+        orderRef: order.orderNumber,
+        note: `Pesanan online ${order.orderNumber}`,
+        items: toStockChangeItems(resolvedItems),
+      };
+      try {
+        await deductInventoryStock(stockRequest);
+      } catch (error) {
+        toInventoryApiError(error);
       }
 
       const groups = new Map<string, typeof items>();
@@ -588,46 +586,17 @@ export async function applyOrderAction(
           })),
         );
 
-        for (const item of group) {
-          const [updatedProduct] = await tx
-            .update(products)
-            .set({
-              stockCurrent: sql`${products.stockCurrent} - ${item.qty}`,
-              updatedAt: new Date(),
-            })
-            .where(
-              and(
-                eq(products.id, item.productId),
-                gte(products.stockCurrent, item.qty),
-              ),
-            )
-            .returning({ stockCurrent: products.stockCurrent });
-
-          if (!updatedProduct)
-            throw new ApiError(
-              409,
-              "INSUFFICIENT_STOCK",
-              `Stok ${item.productName} berubah dan tidak cukup lagi.`,
-            );
-
-          await tx.insert(stockMovements).values({
-            storeId,
-            productId: item.productId,
-            type: "sale",
-            referenceId: sale.id,
-            qtyChange: -item.qty,
-            stockAfter: updatedProduct.stockCurrent,
-            userId: actorId,
-            notes: `Pesanan ${order.orderNumber}`,
-          });
-        }
-
         storeIndex += 1;
       }
 
       await tx
         .update(orders)
-        .set({ status: "processing", paidAt: new Date() })
+        .set({
+          status: "processing",
+          paidAt: new Date(),
+          inventoryDeduction: stockRequest,
+          inventoryDeductedAt: new Date(),
+        })
         .where(eq(orders.id, order.id));
       return;
     }
@@ -674,59 +643,28 @@ export async function applyOrderAction(
       );
 
     if (order.status === "processing" || order.status === "ready") {
+      if (order.inventoryDeduction) {
+        try {
+          await returnInventoryStock(order.inventoryDeduction);
+        } catch (error) {
+          toInventoryApiError(error);
+        }
+      }
+
       const saleRows = await tx
-        .select({ id: sales.id, storeId: sales.storeId })
+        .select({ id: sales.id })
         .from(sales)
         .where(and(eq(sales.orderId, order.id), eq(sales.status, "paid")));
-      const saleIds = saleRows.map((sale) => sale.id);
-      if (saleIds.length > 0) {
-        const soldItems = await tx
-          .select()
-          .from(saleItems)
-          .where(inArray(saleItems.saleId, saleIds));
-        const storeBySale = new Map(
-          saleRows.map((sale) => [sale.id, sale.storeId]),
-        );
-        for (const item of soldItems) {
-          const saleStoreId = storeBySale.get(item.saleId);
-          if (!saleStoreId)
-            throw new ApiError(
-              409,
-              "SALE_NOT_FOUND",
-              "Transaksi penjualan pesanan ini tidak ditemukan.",
-            );
-          const [updatedProduct] = await tx
-            .update(products)
-            .set({
-              stockCurrent: sql`${products.stockCurrent} + ${item.qty}`,
-              updatedAt: new Date(),
-            })
-            .where(eq(products.id, item.productId))
-            .returning({ stockCurrent: products.stockCurrent });
-
-          if (!updatedProduct)
-            throw new ApiError(
-              409,
-              "PRODUCT_UNAVAILABLE",
-              `Barang ${item.productName} tidak ditemukan.`,
-            );
-
-          await tx.insert(stockMovements).values({
-            storeId: saleStoreId,
-            productId: item.productId,
-            type: "adjustment",
-            referenceId: order.id,
-            qtyChange: item.qty,
-            stockAfter: updatedProduct.stockCurrent,
-            userId: actorId,
-            notes: `Pembatalan pesanan ${order.orderNumber}`,
-          });
-        }
+      if (saleRows.length > 0)
         await tx
           .update(sales)
           .set({ status: "cancelled" })
-          .where(inArray(sales.id, saleIds));
-      }
+          .where(
+            inArray(
+              sales.id,
+              saleRows.map((sale) => sale.id),
+            ),
+          );
     }
 
     await tx

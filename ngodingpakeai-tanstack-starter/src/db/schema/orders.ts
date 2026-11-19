@@ -1,6 +1,7 @@
 import {
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -8,6 +9,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { InventoryStockChangeInput } from "../../lib/inventory-types";
 import {
   fulfillmentMethodEnum,
   orderStatusEnum,
@@ -45,6 +47,12 @@ export const orders = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancellationReason: text("cancellation_reason"),
+    inventoryDeduction: jsonb(
+      "inventory_deduction",
+    ).$type<InventoryStockChangeInput | null>(),
+    inventoryDeductedAt: timestamp("inventory_deducted_at", {
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

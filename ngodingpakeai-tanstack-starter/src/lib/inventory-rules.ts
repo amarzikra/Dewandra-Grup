@@ -231,3 +231,9 @@ export function toStockUnits(quantity: number, conversionFactor: number) {
   if (conversionFactor <= 0) return 0;
   return Math.max(0, quantity / conversionFactor);
 }
+
+export function toStockQuantity(quantity: number, conversionFactor: number) {
+  const value = toStockUnits(quantity, conversionFactor);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.round(value * 100) / 100;
+}

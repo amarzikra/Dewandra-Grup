@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { companyProfile, storeLogos } from "@/config/dewandra";
 
 function formatPrice(value) {
@@ -15,16 +16,8 @@ function formatDateTime(date) {
   });
 }
 
-function formatInvoiceNumber(sequence) {
-  return (
-    "INV-" +
-    new Date().getFullYear() +
-    "-" +
-    String(sequence).padStart(4, "0")
-  );
-}
-
 export default function Page({ catalog }) {
+  const router = useRouter();
   const stores = catalog?.stores ?? [];
   const products = catalog?.products ?? [];
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
@@ -36,7 +29,8 @@ export default function Page({ catalog }) {
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const [notice, setNotice] = useState("");
   const [receipt, setReceipt] = useState(null);
-  const [invoiceSeq, setInvoiceSeq] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const saleRequestIdRef = useRef(null);
   const receiptDialogRef = useRef(null);
 
   useEffect(() => {
@@ -61,7 +55,9 @@ export default function Page({ catalog }) {
     name: "-",
     slug: "",
   };
-  const storeProducts = products.filter((product) => product.storeId === storeId);
+  const storeProducts = products.filter(
+    (product) => product.storeId === storeId,
+  );
   const normalizedSearch = search.trim().toLowerCase();
   const filteredProducts = storeProducts.filter((product) => {
     if (!normalizedSearch) return true;
@@ -73,7 +69,9 @@ export default function Page({ catalog }) {
 
   const cartLines = cart
     .map((item) => {
-      const product = products.find((candidate) => candidate.id === item.productId);
+      const product = products.find(
+        (candidate) => candidate.id === item.productId,
+      );
       if (!product) return null;
       return {
         ...item,
@@ -87,16 +85,34 @@ export default function Page({ catalog }) {
   const itemCount = cartLines.reduce((sum, line) => sum + line.qty, 0);
   const paidAmount = Number(amountPaid) || 0;
   const change = paidAmount - total;
-  const canSave = false;
-  const saveReason = cartLines.length
-    ? "Pencatatan penjualan aktif setelah integrasi transaksi tahap berikutnya. Stok tetap read-only."
-    : "Tambahkan barang untuk memeriksa ketersediaan stok.";
+  const cashReady =
+    paymentMethod === "transfer" || (paidAmount >= total && paidAmount > 0);
+  const canSave = cartLines.length > 0 && !saving && cashReady;
+  const saveReason = saving
+    ? "Menyimpan transaksi dan mengurangi stok..."
+    : cartLines.length === 0
+      ? "Tambahkan barang untuk memulai transaksi."
+      : paymentMethod === "cash" && paidAmount <= 0
+        ? "Masukkan uang diterima terlebih dahulu."
+        : paymentMethod === "cash" && paidAmount < total
+          ? "Uang diterima belum cukup."
+          : "Stok akan dikurangi melalui aplikasi stok.";
+
+  function currentRequestId() {
+    if (!saleRequestIdRef.current) {
+      saleRequestIdRef.current = crypto.randomUUID();
+    }
+    return saleRequestIdRef.current;
+  }
+
+  function resetRequestId() {
+    saleRequestIdRef.current = crypto.randomUUID();
+  }
 
   function addToCart(product) {
+    if (saving) return;
     if (!product.inventoryLinked) {
-      setNotice(
-        "Produk " + product.name + " belum tertaut ke aplikasi stok.",
-      );
+      setNotice("Produk " + product.name + " belum tertaut ke aplikasi stok.");
       return;
     }
     if (product.stock <= 0) {
@@ -110,11 +126,12 @@ export default function Page({ catalog }) {
       return;
     }
     setNotice("");
+    resetRequestId();
     if (existing) {
       setCart((previous) =>
         previous.map((item) =>
-          item.productId === product.id ? { ...item, qty: item.qty + 1 } : item
-        )
+          item.productId === product.id ? { ...item, qty: item.qty + 1 } : item,
+        ),
       );
     } else {
       setCart((previous) => [...previous, { productId: product.id, qty: 1 }]);
@@ -142,25 +159,35 @@ export default function Page({ catalog }) {
   }
 
   function setQty(productId, nextQty) {
+    if (saving) return;
     const product = products.find((candidate) => candidate.id === productId);
     if (!product) return;
     const qty = Math.max(0, Math.min(product.stock, Number(nextQty) || 0));
+    resetRequestId();
     if (qty === 0) {
-      setCart((previous) => previous.filter((item) => item.productId !== productId));
+      setCart((previous) =>
+        previous.filter((item) => item.productId !== productId),
+      );
       return;
     }
     setCart((previous) =>
       previous.map((item) =>
-        item.productId === productId ? { ...item, qty } : item
-      )
+        item.productId === productId ? { ...item, qty } : item,
+      ),
     );
   }
 
   function removeLine(productId) {
-    setCart((previous) => previous.filter((item) => item.productId !== productId));
+    if (saving) return;
+    resetRequestId();
+    setCart((previous) =>
+      previous.filter((item) => item.productId !== productId),
+    );
   }
 
   function confirmCancel() {
+    if (saving) return;
+    resetRequestId();
     setCart([]);
     setAmountPaid("");
     setPaymentMethod("cash");
@@ -168,43 +195,70 @@ export default function Page({ catalog }) {
     setNotice("Transaksi dibatalkan; stok tidak berubah.");
   }
 
-  function saveTransaction() {
+  async function saveTransaction() {
     if (!canSave) return;
-    const paid = paymentMethod === "transfer" ? total : paidAmount;
-    const changeAmount = paymentMethod === "transfer" ? 0 : Math.max(0, paid - total);
-    const now = new Date();
-    const nextReceipt = {
-      invoice: formatInvoiceNumber(invoiceSeq),
-      dateTime: formatDateTime(now),
-      store: selectedStore.name,
-      cashier: "Pemilik",
-      items: cartLines.map((line) => ({
-        id: line.product.id,
-        name: line.product.name,
-        qty: line.qty,
-        price: line.product.price,
-        subtotal: line.subtotal,
-        unit: line.product.unit,
-      })),
-      total,
-      paymentMethod,
-      paid,
-      change: changeAmount,
-    };
-
-    setReceipt(nextReceipt);
-    setInvoiceSeq((previous) => previous + 1);
-    setCart([]);
-    setAmountPaid("");
-    setPaymentMethod("cash");
-    setCancelConfirm(false);
+    setSaving(true);
     setNotice("");
+
+    try {
+      const response = await fetch("/api/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requestId: currentRequestId(),
+          storeId,
+          paymentMethod,
+          amountPaid: paymentMethod === "transfer" ? total : paidAmount,
+          items: cartLines.map((line) => ({
+            productId: line.product.id,
+            qty: line.qty,
+          })),
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(payload?.error?.message || "Transaksi gagal disimpan.");
+
+      const sale = payload?.data;
+      if (!sale) throw new Error("Respons transaksi tidak valid.");
+
+      setReceipt({
+        invoice: sale.invoiceNumber,
+        dateTime: formatDateTime(new Date(sale.saleDate)),
+        store: sale.storeName,
+        cashier: sale.cashierName,
+        items: sale.items.map((item) => ({
+          id: item.productId,
+          name: item.productName,
+          qty: item.qty,
+          price: item.unitPrice,
+          subtotal: item.subtotal,
+          unit: item.unit,
+        })),
+        total: sale.totalAmount,
+        paymentMethod: sale.paymentMethod,
+        paid: sale.amountPaid,
+        change: sale.changeAmount,
+      });
+      setCart([]);
+      setAmountPaid("");
+      setPaymentMethod("cash");
+      setCancelConfirm(false);
+      resetRequestId();
+      void router.invalidate().catch(() => {});
+    } catch (error) {
+      setNotice(error.message || "Transaksi gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleStoreChange(nextStoreId) {
+    if (saving) return;
     if (cart.length > 0) {
       setNotice("Toko diubah; keranjang dikosongkan.");
     }
+    resetRequestId();
     setStoreId(nextStoreId);
     setCart([]);
     setAmountPaid("");
@@ -221,8 +275,7 @@ export default function Page({ catalog }) {
           <p className="kasir-kicker">Ruang kasir</p>
           <h1 className="kasir-title">Kasir</h1>
           <p className="kasir-lede">
-            Periksa stok nyata sebelum mencatat penjualan. Stok dikelola di
-            aplikasi stok.
+            Catat penjualan dan kurangi stok langsung di aplikasi stok.
           </p>
         </div>
         <div className="kasir-header-actions">
@@ -285,7 +338,9 @@ export default function Page({ catalog }) {
                 <p className="kasir-lede">{selectedStore.name}</p>
               </div>
             </div>
-            <span className="kasir-count">{filteredProducts.length} barang</span>
+            <span className="kasir-count">
+              {filteredProducts.length} barang
+            </span>
           </div>
 
           <form className="kasir-barcode" onSubmit={addByBarcode}>
@@ -304,11 +359,16 @@ export default function Page({ catalog }) {
               />
             </div>
             <button type="submit" className="kasir-barcode-add">
-              <iconify-icon icon="lucide:scan-line" aria-hidden="true" style={{ fontSize: "16px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:scan-line"
+                aria-hidden="true"
+                style={{ fontSize: "16px" }}
+              ></iconify-icon>
               Tambah
             </button>
             <p className="kasir-barcode-note">
-              Simulasi barcode: masukkan SKU atau kode barang, lalu tekan Tambah.
+              Simulasi barcode: masukkan SKU atau kode barang, lalu tekan
+              Tambah.
             </p>
           </form>
 
@@ -369,14 +429,20 @@ export default function Page({ catalog }) {
                         </span>
                       </span>
                     </div>
-                    <span className="kasir-price-cell">{formatPrice(product.price)}</span>
+                    <span className="kasir-price-cell">
+                      {formatPrice(product.price)}
+                    </span>
                     <button
                       type="button"
                       className="kasir-add"
-                      disabled={isOut || isUnlinked}
+                      disabled={saving || isOut || isUnlinked}
                       onClick={() => addToCart(product)}
                     >
-                      <iconify-icon icon="lucide:plus" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                      <iconify-icon
+                        icon="lucide:plus"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {isUnlinked ? "Belum" : isOut ? "Habis" : "Tambah"}
                     </button>
                   </div>
@@ -409,6 +475,7 @@ export default function Page({ catalog }) {
                 <button
                   type="button"
                   className="kasir-cancel-link"
+                  disabled={saving}
                   onClick={() => setCancelConfirm(true)}
                 >
                   Batalkan
@@ -423,10 +490,18 @@ export default function Page({ catalog }) {
                 Batalkan transaksi? Stok tidak akan berubah.
               </p>
               <div className="kasir-cancel-actions">
-                <button type="button" className="kasir-cancel-danger" onClick={confirmCancel}>
+                <button
+                  type="button"
+                  className="kasir-cancel-danger"
+                  onClick={confirmCancel}
+                >
                   Ya, batalkan
                 </button>
-                <button type="button" className="kasir-cancel-keep" onClick={() => setCancelConfirm(false)}>
+                <button
+                  type="button"
+                  className="kasir-cancel-keep"
+                  onClick={() => setCancelConfirm(false)}
+                >
                   Lanjutkan
                 </button>
               </div>
@@ -438,10 +513,16 @@ export default function Page({ catalog }) {
               <iconify-icon
                 icon="lucide:shopping-cart"
                 aria-hidden="true"
-                style={{ flex: "0 0 auto", fontSize: "26px", color: "var(--color-text-muted)" }}
+                style={{
+                  flex: "0 0 auto",
+                  fontSize: "26px",
+                  color: "var(--color-text-muted)",
+                }}
               ></iconify-icon>
               <div className="kasir-cart-empty-copy">
-                <h3 className="kasir-cart-empty-title">Keranjang masih kosong</h3>
+                <h3 className="kasir-cart-empty-title">
+                  Keranjang masih kosong
+                </h3>
                 <p className="kasir-cart-empty-text">
                   Pilih barang dari daftar untuk memulai transaksi.
                 </p>
@@ -453,7 +534,9 @@ export default function Page({ catalog }) {
                 {cartLines.map((line) => (
                   <div className="kasir-cart-line" key={line.product.id}>
                     <div className="kasir-cart-copy">
-                      <span className="kasir-cart-name">{line.product.name}</span>
+                      <span className="kasir-cart-name">
+                        {line.product.name}
+                      </span>
                       <span className="kasir-cart-meta">
                         {formatPrice(line.product.price)} / {line.product.unit}
                       </span>
@@ -466,9 +549,14 @@ export default function Page({ catalog }) {
                         type="button"
                         className="kasir-qty-button"
                         aria-label={"Kurangi jumlah " + line.product.name}
+                        disabled={saving}
                         onClick={() => setQty(line.product.id, line.qty - 1)}
                       >
-                        <iconify-icon icon="lucide:minus" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                        <iconify-icon
+                          icon="lucide:minus"
+                          aria-hidden="true"
+                          style={{ fontSize: "14px" }}
+                        ></iconify-icon>
                       </button>
                       <span className="kasir-qty" aria-live="polite">
                         {line.qty}
@@ -477,18 +565,27 @@ export default function Page({ catalog }) {
                         type="button"
                         className="kasir-qty-button"
                         aria-label={"Tambah jumlah " + line.product.name}
-                        disabled={line.qty >= line.product.stock}
+                        disabled={saving || line.qty >= line.product.stock}
                         onClick={() => setQty(line.product.id, line.qty + 1)}
                       >
-                        <iconify-icon icon="lucide:plus" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                        <iconify-icon
+                          icon="lucide:plus"
+                          aria-hidden="true"
+                          style={{ fontSize: "14px" }}
+                        ></iconify-icon>
                       </button>
                       <button
                         type="button"
                         className="kasir-remove"
                         aria-label={"Hapus " + line.product.name}
+                        disabled={saving}
                         onClick={() => removeLine(line.product.id)}
                       >
-                        <iconify-icon icon="lucide:x" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                        <iconify-icon
+                          icon="lucide:x"
+                          aria-hidden="true"
+                          style={{ fontSize: "14px" }}
+                        ></iconify-icon>
                       </button>
                     </div>
                   </div>
@@ -498,7 +595,9 @@ export default function Page({ catalog }) {
               <div className="kasir-totals">
                 <div className="kasir-total-row">
                   <span className="kasir-total-label">Total</span>
-                  <span className="kasir-total-value">{formatPrice(total)}</span>
+                  <span className="kasir-total-value">
+                    {formatPrice(total)}
+                  </span>
                 </div>
               </div>
 
@@ -509,6 +608,7 @@ export default function Page({ catalog }) {
                     type="button"
                     className="kasir-method"
                     aria-pressed={paymentMethod === "cash"}
+                    disabled={saving}
                     onClick={() => setPaymentMethod("cash")}
                   >
                     Tunai
@@ -517,6 +617,7 @@ export default function Page({ catalog }) {
                     type="button"
                     className="kasir-method"
                     aria-pressed={paymentMethod === "transfer"}
+                    disabled={saving}
                     onClick={() => setPaymentMethod("transfer")}
                   >
                     Transfer
@@ -536,14 +637,18 @@ export default function Page({ catalog }) {
                           type="number"
                           inputMode="numeric"
                           min="0"
+                          disabled={saving}
                           value={amountPaid}
                           placeholder="0"
-                          onChange={(event) => setAmountPaid(event.target.value)}
+                          onChange={(event) =>
+                            setAmountPaid(event.target.value)
+                          }
                         />
                       </div>
                       <button
                         type="button"
                         className="kasir-exact"
+                        disabled={saving}
                         onClick={() => setAmountPaid(String(total))}
                       >
                         Uang pas
@@ -569,7 +674,8 @@ export default function Page({ catalog }) {
                 ) : (
                   <div className="kasir-transfer-note">
                     <p>
-                      Transfer dicatat sebesar total. Konfirmasi pembayaran dilakukan manual.
+                      Transfer dicatat sebesar total. Konfirmasi pembayaran
+                      dilakukan manual.
                     </p>
                     <ul className="kasir-transfer-banks">
                       {companyProfile.bankAccounts.map((account) => (
@@ -587,8 +693,12 @@ export default function Page({ catalog }) {
                   disabled={!canSave}
                   onClick={saveTransaction}
                 >
-                  <iconify-icon icon="lucide:check" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
-                  Simpan transaksi
+                  <iconify-icon
+                    icon="lucide:check"
+                    aria-hidden="true"
+                    style={{ fontSize: "18px" }}
+                  ></iconify-icon>
+                  {saving ? "Menyimpan..." : "Simpan transaksi"}
                 </button>
                 <p className="kasir-save-note">{saveReason}</p>
               </div>
@@ -598,18 +708,31 @@ export default function Page({ catalog }) {
       </div>
 
       <p className="kasir-sample-note">
-        <iconify-icon icon="lucide:info" aria-hidden="true" style={{ flex: "0 0 auto", fontSize: "14px" }}></iconify-icon>
-        Stok dibaca dari aplikasi stok dan tidak diubah dari halaman ini.
-        Pencatatan transaksi akan diaktifkan pada integrasi tahap berikutnya.
+        <iconify-icon
+          icon="lucide:info"
+          aria-hidden="true"
+          style={{ flex: "0 0 auto", fontSize: "14px" }}
+        ></iconify-icon>
+        Menyimpan transaksi akan mengurangi stok di aplikasi stok dan mencatat
+        penjualan di riwayat.
       </p>
 
-      <div className="kasir-toast-region" role="status" aria-live="polite" aria-atomic="true">
+      <div
+        className="kasir-toast-region"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
         {notice ? (
           <div className="kasir-toast">
             <iconify-icon
               icon="lucide:info"
               aria-hidden="true"
-              style={{ flex: "0 0 auto", fontSize: "18px", color: "var(--color-accent-text)" }}
+              style={{
+                flex: "0 0 auto",
+                fontSize: "18px",
+                color: "var(--color-accent-text)",
+              }}
             ></iconify-icon>
             <div className="kasir-toast-copy">
               <span className="kasir-toast-title">Pemberitahuan</span>
@@ -621,7 +744,11 @@ export default function Page({ catalog }) {
               aria-label="Tutup pemberitahuan"
               onClick={() => setNotice("")}
             >
-              <iconify-icon icon="lucide:x" aria-hidden="true" style={{ fontSize: "16px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:x"
+                aria-hidden="true"
+                style={{ fontSize: "16px" }}
+              ></iconify-icon>
             </button>
           </div>
         ) : null}
@@ -660,7 +787,11 @@ export default function Page({ catalog }) {
                 aria-label="Tutup struk"
                 onClick={() => receiptDialogRef.current?.close()}
               >
-                <iconify-icon icon="lucide:x" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+                <iconify-icon
+                  icon="lucide:x"
+                  aria-hidden="true"
+                  style={{ fontSize: "18px" }}
+                ></iconify-icon>
               </button>
             </div>
 
@@ -693,13 +824,17 @@ export default function Page({ catalog }) {
 
             <div className="kasir-receipt-total">
               <span className="kasir-receipt-total-label">Total</span>
-              <span className="kasir-receipt-total-value">{formatPrice(receipt.total)}</span>
+              <span className="kasir-receipt-total-value">
+                {formatPrice(receipt.total)}
+              </span>
             </div>
 
             <div className="kasir-receipt-pay">
               <div className="kasir-receipt-pay-row">
                 <span>Metode</span>
-                <strong>{receipt.paymentMethod === "cash" ? "Tunai" : "Transfer"}</strong>
+                <strong>
+                  {receipt.paymentMethod === "cash" ? "Tunai" : "Transfer"}
+                </strong>
               </div>
               <div className="kasir-receipt-pay-row">
                 <span>Diterima</span>
@@ -712,8 +847,7 @@ export default function Page({ catalog }) {
             </div>
 
             <p className="kasir-receipt-note">
-              Struk belum disimpan. Pencatatan transaksi akan aktif pada tahap
-              integrasi berikutnya.
+              Transaksi tersimpan dan stok sudah dikurangi di aplikasi stok.
             </p>
 
             <div className="kasir-receipt-actions">
