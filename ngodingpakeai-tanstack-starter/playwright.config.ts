@@ -15,18 +15,32 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:3101", trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "npm run start",
-    url: "http://localhost:3101",
-    reuseExistingServer: false,
-    timeout: 60_000,
-    env: {
-      NODE_ENV: "production",
-      PORT: "3101",
-      BETTER_AUTH_URL: "http://localhost:3101",
-      DATABASE_URL: testUrl,
-      MIGRATION_DATABASE_URL: testUrl,
+  webServer: [
+    {
+      command: "node e2e/stock-mock.mjs",
+      url: "http://127.0.0.1:3102/health",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        PORT: "3102",
+        STOCK_MOCK_KEY: "e2e-stock-key-123456",
+      },
     },
-    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
-  },
+    {
+      command: "npm run start",
+      url: "http://localhost:3101",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        NODE_ENV: "production",
+        PORT: "3101",
+        BETTER_AUTH_URL: "http://localhost:3101",
+        DATABASE_URL: testUrl,
+        MIGRATION_DATABASE_URL: testUrl,
+        STOK_API_URL: "http://127.0.0.1:3102",
+        INVENTORY_API_KEY: "e2e-stock-key-123456",
+      },
+      gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
+    },
+  ],
 });
