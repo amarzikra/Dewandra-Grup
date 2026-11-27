@@ -10,6 +10,8 @@ export const statement = {
   ...defaultStatements,
   notes: ["read-any", "delete-any"],
   inventory: ["read", "manage"],
+  users: ["read", "manage"],
+  products: ["read", "manage"],
 } as const;
 
 export const ac = createAccessControl(statement);
@@ -22,6 +24,8 @@ export const roles = {
     ...adminAc.statements,
     notes: ["read-any", "delete-any"],
     inventory: ["read", "manage"],
+    users: ["read", "manage"],
+    products: ["read", "manage"],
   }),
 } as const;
 

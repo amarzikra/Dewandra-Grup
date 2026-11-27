@@ -1,20 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
-import KatalogPage from "@/features/sunlit/pages/katalog.page.jsx";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import ProdukPage from "@/features/sunlit/pages/produk.page.jsx";
 import { siteConfig } from "@/config/site";
-import { getCatalogFn } from "@/lib/dewandra";
-import { CartProvider } from "@/features/sunlit/cart";
+import { getManagedProductsFn } from "@/lib/products";
+import { hasPermissionFn } from "@/lib/session";
 
 export const Route = createFileRoute("/_protected/katalog-pemilik")({
-  loader: () => getCatalogFn(),
-  head: () => ({ meta: [{ title: `Katalog | ${siteConfig.name}` }] }),
-  component: KatalogPemilikPage,
+  beforeLoad: async () => {
+    if (!(await hasPermissionFn({ data: { products: ["read"] } })))
+      throw notFound();
+  },
+  loader: () => getManagedProductsFn(),
+  head: () => ({ meta: [{ title: `Kelola Produk | ${siteConfig.name}` }] }),
+  component: ProdukRoute,
 });
 
-function KatalogPemilikPage() {
-  const catalog = Route.useLoaderData();
-  return (
-    <CartProvider>
-      <KatalogPage mode="owner" catalog={catalog} />
-    </CartProvider>
-  );
+function ProdukRoute() {
+  const data = Route.useLoaderData();
+  return <ProdukPage data={data} />;
 }

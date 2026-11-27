@@ -17,6 +17,7 @@ dist/
 playwright-report/
 test-results/
 coverage/
+backups/
 .DS_Store
 *.log
 .vercel/

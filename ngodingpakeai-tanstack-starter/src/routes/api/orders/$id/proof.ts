@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withApiSession } from "@/lib/api.server";
-import { getPaymentProof } from "@/services/orders.service.server";
+import {
+  assertOrderStoreAccess,
+  getPaymentProof,
+} from "@/services/orders.service.server";
+import { scopeFromHeaders } from "@/lib/store-access.server";
 import { orderIdSchema } from "@/validators/orders";
 
 function extensionFor(mime: string) {
@@ -16,6 +20,10 @@ export const Route = createFileRoute("/api/orders/$id/proof")({
       GET: ({ request, params }) =>
         withApiSession(request, async () => {
           const id = orderIdSchema.parse(params.id);
+          await assertOrderStoreAccess(
+            id,
+            await scopeFromHeaders(request.headers),
+          );
           const proof = await getPaymentProof(id);
           return new Response(new Uint8Array(proof.data), {
             headers: {

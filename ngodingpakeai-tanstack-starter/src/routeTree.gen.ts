@@ -29,6 +29,7 @@ import { Route as PublicKatalogRouteImport } from './routes/_public/katalog'
 import { Route as PublicLacakPesananRouteImport } from './routes/_public/lacak-pesanan'
 import { Route as PublicProfilKontakRouteImport } from './routes/_public/profil-kontak'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiContactIndexRouteImport } from './routes/api/contact/index'
 import { Route as ApiNotesIndexRouteImport } from './routes/api/notes/index'
 import { Route as ApiNotesIdRouteImport } from './routes/api/notes/$id'
 import { Route as ApiOrdersIndexRouteImport } from './routes/api/orders/index'
@@ -40,7 +41,12 @@ import { Route as ApiSsoStartRouteImport } from './routes/api/sso/start'
 import { Route as ApiAdminInventoryIndexRouteImport } from './routes/api/admin/inventory/index'
 import { Route as ApiAdminNotesIndexRouteImport } from './routes/api/admin/notes/index'
 import { Route as ApiAdminNotesIdRouteImport } from './routes/api/admin/notes/$id'
+import { Route as ApiAdminProductsIndexRouteImport } from './routes/api/admin/products/index'
+import { Route as ApiAdminProductsIdRouteImport } from './routes/api/admin/products/$id'
+import { Route as ApiAdminProductsImageRouteImport } from './routes/api/admin/products/image'
+import { Route as ApiAdminUsersIndexRouteImport } from './routes/api/admin/users/index'
 import { Route as ApiOrdersIdProofRouteImport } from './routes/api/orders/$id/proof'
+import { Route as ApiAdminUsersIdStatusRouteImport } from './routes/api/admin/users/$id/status'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -139,6 +145,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiContactIndexRoute = ApiContactIndexRouteImport.update({
+  id: '/api/contact/',
+  path: '/api/contact/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNotesIndexRoute = ApiNotesIndexRouteImport.update({
   id: '/api/notes/',
   path: '/api/notes/',
@@ -194,10 +205,35 @@ const ApiAdminNotesIdRoute = ApiAdminNotesIdRouteImport.update({
   path: '/api/admin/notes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminProductsIndexRoute = ApiAdminProductsIndexRouteImport.update({
+  id: '/api/admin/products/',
+  path: '/api/admin/products/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminProductsIdRoute = ApiAdminProductsIdRouteImport.update({
+  id: '/api/admin/products/$id',
+  path: '/api/admin/products/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminProductsImageRoute = ApiAdminProductsImageRouteImport.update({
+  id: '/api/admin/products/image',
+  path: '/api/admin/products/image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminUsersIndexRoute = ApiAdminUsersIndexRouteImport.update({
+  id: '/api/admin/users/',
+  path: '/api/admin/users/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOrdersIdProofRoute = ApiOrdersIdProofRouteImport.update({
   id: '/proof',
   path: '/proof',
   getParentRoute: () => ApiOrdersIdRoute,
+} as any)
+const ApiAdminUsersIdStatusRoute = ApiAdminUsersIdStatusRouteImport.update({
+  id: '/api/admin/users/$id/status',
+  path: '/api/admin/users/$id/status',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -223,13 +259,19 @@ export interface FileRoutesByFullPath {
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
   '/api/sso/start': typeof ApiSsoStartRoute
+  '/api/contact/': typeof ApiContactIndexRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
+  '/api/admin/products/': typeof ApiAdminProductsIndexRoute
+  '/api/admin/users/': typeof ApiAdminUsersIndexRoute
+  '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
@@ -254,13 +296,19 @@ export interface FileRoutesByTo {
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
   '/api/sso/start': typeof ApiSsoStartRoute
+  '/api/contact': typeof ApiContactIndexRoute
   '/api/notes': typeof ApiNotesIndexRoute
   '/api/orders': typeof ApiOrdersIndexRoute
   '/api/sales': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes': typeof ApiAdminNotesIndexRoute
+  '/api/admin/products': typeof ApiAdminProductsIndexRoute
+  '/api/admin/users': typeof ApiAdminUsersIndexRoute
+  '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -289,13 +337,19 @@ export interface FileRoutesById {
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
   '/api/sso/start': typeof ApiSsoStartRoute
+  '/api/contact/': typeof ApiContactIndexRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
+  '/api/admin/products/': typeof ApiAdminProductsIndexRoute
+  '/api/admin/users/': typeof ApiAdminUsersIndexRoute
+  '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -322,13 +376,19 @@ export interface FileRouteTypes {
     | '/api/orders/lookup'
     | '/api/orders/proof'
     | '/api/sso/start'
+    | '/api/contact/'
     | '/api/notes/'
     | '/api/orders/'
     | '/api/sales/'
     | '/api/admin/notes/$id'
+    | '/api/admin/products/$id'
+    | '/api/admin/products/image'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory/'
     | '/api/admin/notes/'
+    | '/api/admin/products/'
+    | '/api/admin/users/'
+    | '/api/admin/users/$id/status'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -353,13 +413,19 @@ export interface FileRouteTypes {
     | '/api/orders/lookup'
     | '/api/orders/proof'
     | '/api/sso/start'
+    | '/api/contact'
     | '/api/notes'
     | '/api/orders'
     | '/api/sales'
     | '/api/admin/notes/$id'
+    | '/api/admin/products/$id'
+    | '/api/admin/products/image'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory'
     | '/api/admin/notes'
+    | '/api/admin/products'
+    | '/api/admin/users'
+    | '/api/admin/users/$id/status'
   id:
     | '__root__'
     | '/_auth'
@@ -387,13 +453,19 @@ export interface FileRouteTypes {
     | '/api/orders/lookup'
     | '/api/orders/proof'
     | '/api/sso/start'
+    | '/api/contact/'
     | '/api/notes/'
     | '/api/orders/'
     | '/api/sales/'
     | '/api/admin/notes/$id'
+    | '/api/admin/products/$id'
+    | '/api/admin/products/image'
     | '/api/orders/$id/proof'
     | '/api/admin/inventory/'
     | '/api/admin/notes/'
+    | '/api/admin/products/'
+    | '/api/admin/users/'
+    | '/api/admin/users/$id/status'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -406,12 +478,18 @@ export interface RootRouteChildren {
   ApiOrdersLookupRoute: typeof ApiOrdersLookupRoute
   ApiOrdersProofRoute: typeof ApiOrdersProofRoute
   ApiSsoStartRoute: typeof ApiSsoStartRoute
+  ApiContactIndexRoute: typeof ApiContactIndexRoute
   ApiNotesIndexRoute: typeof ApiNotesIndexRoute
   ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
   ApiSalesIndexRoute: typeof ApiSalesIndexRoute
   ApiAdminNotesIdRoute: typeof ApiAdminNotesIdRoute
+  ApiAdminProductsIdRoute: typeof ApiAdminProductsIdRoute
+  ApiAdminProductsImageRoute: typeof ApiAdminProductsImageRoute
   ApiAdminInventoryIndexRoute: typeof ApiAdminInventoryIndexRoute
   ApiAdminNotesIndexRoute: typeof ApiAdminNotesIndexRoute
+  ApiAdminProductsIndexRoute: typeof ApiAdminProductsIndexRoute
+  ApiAdminUsersIndexRoute: typeof ApiAdminUsersIndexRoute
+  ApiAdminUsersIdStatusRoute: typeof ApiAdminUsersIdStatusRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -556,6 +634,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/contact/': {
+      id: '/api/contact/'
+      path: '/api/contact'
+      fullPath: '/api/contact/'
+      preLoaderRoute: typeof ApiContactIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/notes/': {
       id: '/api/notes/'
       path: '/api/notes'
@@ -633,12 +718,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminNotesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/products/': {
+      id: '/api/admin/products/'
+      path: '/api/admin/products'
+      fullPath: '/api/admin/products/'
+      preLoaderRoute: typeof ApiAdminProductsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/products/$id': {
+      id: '/api/admin/products/$id'
+      path: '/api/admin/products/$id'
+      fullPath: '/api/admin/products/$id'
+      preLoaderRoute: typeof ApiAdminProductsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/products/image': {
+      id: '/api/admin/products/image'
+      path: '/api/admin/products/image'
+      fullPath: '/api/admin/products/image'
+      preLoaderRoute: typeof ApiAdminProductsImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/users/': {
+      id: '/api/admin/users/'
+      path: '/api/admin/users'
+      fullPath: '/api/admin/users/'
+      preLoaderRoute: typeof ApiAdminUsersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/orders/$id/proof': {
       id: '/api/orders/$id/proof'
       path: '/proof'
       fullPath: '/api/orders/$id/proof'
       preLoaderRoute: typeof ApiOrdersIdProofRouteImport
       parentRoute: typeof ApiOrdersIdRoute
+    }
+    '/api/admin/users/$id/status': {
+      id: '/api/admin/users/$id/status'
+      path: '/api/admin/users/$id/status'
+      fullPath: '/api/admin/users/$id/status'
+      preLoaderRoute: typeof ApiAdminUsersIdStatusRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -724,12 +844,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOrdersLookupRoute: ApiOrdersLookupRoute,
   ApiOrdersProofRoute: ApiOrdersProofRoute,
   ApiSsoStartRoute: ApiSsoStartRoute,
+  ApiContactIndexRoute: ApiContactIndexRoute,
   ApiNotesIndexRoute: ApiNotesIndexRoute,
   ApiOrdersIndexRoute: ApiOrdersIndexRoute,
   ApiSalesIndexRoute: ApiSalesIndexRoute,
   ApiAdminNotesIdRoute: ApiAdminNotesIdRoute,
+  ApiAdminProductsIdRoute: ApiAdminProductsIdRoute,
+  ApiAdminProductsImageRoute: ApiAdminProductsImageRoute,
   ApiAdminInventoryIndexRoute: ApiAdminInventoryIndexRoute,
   ApiAdminNotesIndexRoute: ApiAdminNotesIndexRoute,
+  ApiAdminProductsIndexRoute: ApiAdminProductsIndexRoute,
+  ApiAdminUsersIndexRoute: ApiAdminUsersIndexRoute,
+  ApiAdminUsersIdStatusRoute: ApiAdminUsersIdStatusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

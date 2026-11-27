@@ -1,10 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  readJson,
-  withApiSession,
-  withPublicApi,
-} from "@/lib/api.server";
+import { readJson, withApiSession, withPublicApi } from "@/lib/api.server";
 import { createOrder, listOrders } from "@/services/orders.service.server";
+import { scopeFromHeaders } from "@/lib/store-access.server";
 import { createOrderSchema } from "@/validators/orders";
 
 export const Route = createFileRoute("/api/orders/")({
@@ -12,7 +9,8 @@ export const Route = createFileRoute("/api/orders/")({
     handlers: {
       GET: ({ request }) =>
         withApiSession(request, async () => {
-          const data = await listOrders();
+          const scope = await scopeFromHeaders(request.headers);
+          const data = await listOrders(scope);
           return Response.json({ data });
         }),
       POST: ({ request }) =>

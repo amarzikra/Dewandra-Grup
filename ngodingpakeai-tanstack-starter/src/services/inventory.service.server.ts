@@ -21,6 +21,7 @@ import {
   toProductUnits,
   unitConversionError,
 } from "@/lib/inventory-rules";
+import type { StoreScope } from "@/lib/store-access.server";
 import type { InventoryMutationInput } from "@/validators/inventory";
 
 type ProductLinkRow = typeof inventoryProductLinks.$inferSelect;
@@ -138,9 +139,44 @@ function entryFromCache(link: ProductLinkRow): InventorySnapshotEntry {
   };
 }
 
-export async function getInventorySnapshot(): Promise<InventorySnapshot> {
-  const links = await db.select().from(inventoryProductLinks);
+export async function getInventorySnapshot(
+  scope: StoreScope | null = null,
+): Promise<InventorySnapshot> {
   const checkedAt = new Date().toISOString();
+  let links: ProductLinkRow[];
+
+  if (scope?.storeIds) {
+    if (scope.storeIds.length === 0)
+      return {
+        source: "unlinked",
+        message: null,
+        checkedAt,
+        byProductId: new Map(),
+      };
+    const allowedProducts = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(inArray(products.storeId, scope.storeIds));
+    if (allowedProducts.length === 0)
+      return {
+        source: "unlinked",
+        message: null,
+        checkedAt,
+        byProductId: new Map(),
+      };
+    links = await db
+      .select()
+      .from(inventoryProductLinks)
+      .where(
+        inArray(
+          inventoryProductLinks.productId,
+          allowedProducts.map((product) => product.id),
+        ),
+      );
+  } else {
+    links = await db.select().from(inventoryProductLinks);
+  }
+
   if (links.length === 0)
     return {
       source: "unlinked",
@@ -255,56 +291,58 @@ export async function getInventoryOverview(): Promise<InventoryOverview> {
     };
   });
 
-  const productViews: InventoryProductLinkView[] = productRows.map((product) => {
-    const link = productLinksById.get(product.id);
-    const storeLink = storeLinksById.get(product.storeId);
-    const live = link ? liveProductsById.get(link.inventoryProductId) : null;
-    const candidates = storeLink
-      ? inventoryProducts.filter(
-          (candidate) => candidate.storeId === storeLink.inventoryStoreId,
-        )
-      : [];
-    const suggestion = storeLink
-      ? suggestInventoryProduct({
-          name: product.name,
-          sku: product.sku,
-          unit: product.unit,
-          candidates,
-        })
-      : null;
+  const productViews: InventoryProductLinkView[] = productRows.map(
+    (product) => {
+      const link = productLinksById.get(product.id);
+      const storeLink = storeLinksById.get(product.storeId);
+      const live = link ? liveProductsById.get(link.inventoryProductId) : null;
+      const candidates = storeLink
+        ? inventoryProducts.filter(
+            (candidate) => candidate.storeId === storeLink.inventoryStoreId,
+          )
+        : [];
+      const suggestion = storeLink
+        ? suggestInventoryProduct({
+            name: product.name,
+            sku: product.sku,
+            unit: product.unit,
+            candidates,
+          })
+        : null;
 
-    return {
-      productId: product.id,
-      productStoreId: product.storeId,
-      productName: product.name,
-      productSku: product.sku,
-      productUnit: product.unit,
-      productSellPrice: Number(product.sellPrice),
-      productMinStock: product.stockMin,
-      productActive: product.isActive,
-      link: link
-        ? {
-            inventoryProductId: link.inventoryProductId,
-            inventorySku: link.inventorySku,
-            inventoryName: link.inventoryName,
-            inventoryUnit: link.inventoryUnit,
-            conversionFactor: Number(link.conversionFactor),
-            availableStock: live
-              ? live.currentStock
-              : Number(link.availableStock),
-            availableMinStock: live
-              ? live.minStock
-              : Number(link.availableMinStock),
-            stockSyncedAt: iso(live ? new Date() : link.stockSyncedAt),
-            live: Boolean(live),
-          }
-        : null,
-      suggestedInventoryProductId: suggestion?.inventoryProductId ?? null,
-      suggestedConversionFactor: suggestion?.conversionFactor ?? null,
-      suggestionReason: suggestion?.reason ?? null,
-      suggestionScore: suggestion?.score ?? null,
-    };
-  });
+      return {
+        productId: product.id,
+        productStoreId: product.storeId,
+        productName: product.name,
+        productSku: product.sku,
+        productUnit: product.unit,
+        productSellPrice: Number(product.sellPrice),
+        productMinStock: product.stockMin,
+        productActive: product.isActive,
+        link: link
+          ? {
+              inventoryProductId: link.inventoryProductId,
+              inventorySku: link.inventorySku,
+              inventoryName: link.inventoryName,
+              inventoryUnit: link.inventoryUnit,
+              conversionFactor: Number(link.conversionFactor),
+              availableStock: live
+                ? live.currentStock
+                : Number(link.availableStock),
+              availableMinStock: live
+                ? live.minStock
+                : Number(link.availableMinStock),
+              stockSyncedAt: iso(live ? new Date() : link.stockSyncedAt),
+              live: Boolean(live),
+            }
+          : null,
+        suggestedInventoryProductId: suggestion?.inventoryProductId ?? null,
+        suggestedConversionFactor: suggestion?.conversionFactor ?? null,
+        suggestionReason: suggestion?.reason ?? null,
+        suggestionScore: suggestion?.score ?? null,
+      };
+    },
+  );
 
   const linkedProducts = productViews.filter((product) => product.link);
   const lowStockProducts = linkedProducts.filter(
@@ -382,10 +420,9 @@ export async function syncLinkedStock() {
       .update(inventoryStoreLinks)
       .set({ syncedAt: now })
       .where(
-        inArray(
-          inventoryStoreLinks.inventoryStoreId,
-          [...new Set(links.map((link) => link.inventoryStoreId))],
-        ),
+        inArray(inventoryStoreLinks.inventoryStoreId, [
+          ...new Set(links.map((link) => link.inventoryStoreId)),
+        ]),
       );
     return { updated, missing };
   } catch (error) {
@@ -587,7 +624,9 @@ export async function linkInventoryProduct(input: {
   const [byInventory] = await db
     .select()
     .from(inventoryProductLinks)
-    .where(eq(inventoryProductLinks.inventoryProductId, input.inventoryProductId))
+    .where(
+      eq(inventoryProductLinks.inventoryProductId, input.inventoryProductId),
+    )
     .limit(1);
   if (byInventory && byInventory.productId !== input.productId)
     throw new ApiError(
@@ -639,6 +678,28 @@ export async function unlinkInventoryProduct(input: { productId: string }) {
   return removed;
 }
 
+export async function linkSuggestedProducts() {
+  const overview = await getInventoryOverview();
+  const candidates = overview.products
+    .filter((product) => !product.link && product.suggestedInventoryProductId)
+    .slice(0, 50);
+  const failed: string[] = [];
+  let linked = 0;
+  for (const candidate of candidates) {
+    try {
+      await linkInventoryProduct({
+        productId: candidate.productId,
+        inventoryProductId: candidate.suggestedInventoryProductId!,
+        conversionFactor: candidate.suggestedConversionFactor ?? undefined,
+      });
+      linked += 1;
+    } catch {
+      failed.push(candidate.productName);
+    }
+  }
+  return { linked, failed, candidates: candidates.length };
+}
+
 export async function applyInventoryMutation(input: InventoryMutationInput) {
   switch (input.action) {
     case "link-store":
@@ -651,7 +712,7 @@ export async function applyInventoryMutation(input: InventoryMutationInput) {
       return unlinkInventoryProduct(input);
     case "sync":
       return syncLinkedStock();
+    case "link-suggested-products":
+      return linkSuggestedProducts();
   }
 }
-
-

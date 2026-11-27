@@ -10,6 +10,7 @@ import {
   toStockChangeItems,
 } from "@/services/order-inventory.service.server";
 import type { CreateSaleInput } from "@/validators/sales";
+import { assertStoreAllowed, type StoreScope } from "@/lib/store-access.server";
 
 type SalePaymentMethod = "cash" | "transfer" | "qris";
 
@@ -121,7 +122,9 @@ export async function createSale(
   userId: string | null,
   cashierName: string,
   input: CreateSaleInput,
+  scope: StoreScope,
 ): Promise<SaleView> {
+  assertStoreAllowed(scope, input.storeId);
   const existing = await getSaleView(input.requestId, userId, cashierName);
   if (existing) return existing;
 

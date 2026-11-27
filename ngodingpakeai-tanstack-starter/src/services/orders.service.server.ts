@@ -29,6 +29,27 @@ import type {
   OrderProofInput,
   UpdateOrderInput,
 } from "@/validators/orders";
+import type { StoreScope } from "@/lib/store-access.server";
+
+export async function assertOrderStoreAccess(
+  orderId: string,
+  scope: StoreScope,
+) {
+  if (scope.storeIds === null) return;
+  const rows = await db
+    .selectDistinct({ storeId: orderItems.storeId })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+  if (
+    rows.length === 0 ||
+    rows.some((row) => !scope.storeIds?.includes(row.storeId))
+  )
+    throw new ApiError(
+      403,
+      "FORBIDDEN_STORE",
+      "Pesanan ini tidak dapat diakses oleh akun Anda.",
+    );
+}
 
 const MAX_PROOF_BYTES = 2 * 1024 * 1024;
 const MAX_ORDERS = 200;
@@ -371,10 +392,21 @@ export async function createOrder(input: CreateOrderInput) {
   );
 }
 
-export async function listOrders() {
+export async function listOrders(scope: StoreScope | null = null) {
   const orderRows = await db
     .select(orderSelection)
     .from(orders)
+    .where(
+      scope?.storeIds
+        ? inArray(
+            orders.id,
+            db
+              .select({ id: orderItems.orderId })
+              .from(orderItems)
+              .where(inArray(orderItems.storeId, scope.storeIds)),
+          )
+        : undefined,
+    )
     .orderBy(desc(orders.createdAt))
     .limit(MAX_ORDERS);
   const items = await loadOrderItems(orderRows.map((row) => row.id));
@@ -490,7 +522,9 @@ export async function applyOrderAction(
   orderId: string,
   actorId: string | null,
   input: UpdateOrderInput,
+  scope: StoreScope,
 ) {
+  await assertOrderStoreAccess(orderId, scope);
   await db.transaction(async (tx) => {
     const [order] = await tx
       .select()

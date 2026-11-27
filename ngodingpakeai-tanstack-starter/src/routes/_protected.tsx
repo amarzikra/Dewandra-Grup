@@ -5,11 +5,10 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { AppShell } from "@/components/sunlit/app-shell";
-import { authBypassEnabled, demoSession } from "@/lib/dev-session";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard Pemilik",
-  "/katalog-pemilik": "Katalog",
+  "/katalog-pemilik": "Kelola Produk",
   "/kasir": "Kasir Transaksi",
   "/pesanan": "Pesanan Online",
   "/riwayat": "Riwayat Transaksi",
@@ -21,7 +20,7 @@ const PAGE_TITLES: Record<string, string> = {
 
 export const Route = createFileRoute("/_protected")({
   beforeLoad: ({ context }) => {
-    const session = context.session ?? (authBypassEnabled ? demoSession : null);
+    const session = context.session;
     if (!session) throw redirect({ to: "/sign-in" });
     return { session };
   },

@@ -15,9 +15,7 @@ export const stores = pgTable("stores", {
   address: text("address").default("").notNull(),
   phone: varchar("phone", { length: 30 }).default("").notNull(),
   whatsapp: varchar("whatsapp", { length: 30 }).default("").notNull(),
-  openingHours: varchar("opening_hours", { length: 120 })
-    .default("")
-    .notNull(),
+  openingHours: varchar("opening_hours", { length: 120 }).default("").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()

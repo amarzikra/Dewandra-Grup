@@ -15,8 +15,12 @@ export const inventoryStoreLinks = pgTable(
       .notNull()
       .references(() => stores.id, { onDelete: "cascade" }),
     inventoryStoreId: uuid("inventory_store_id").notNull(),
-    inventoryStoreCode: varchar("inventory_store_code", { length: 20 }).notNull(),
-    inventoryStoreName: varchar("inventory_store_name", { length: 160 }).notNull(),
+    inventoryStoreCode: varchar("inventory_store_code", {
+      length: 20,
+    }).notNull(),
+    inventoryStoreName: varchar("inventory_store_name", {
+      length: 160,
+    }).notNull(),
     syncedAt: timestamp("synced_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

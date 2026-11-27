@@ -63,7 +63,9 @@ test("signup, persisted session, signout, rejected password, and signin work", a
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Kata sandi", { exact: true }).fill("incorrect-password");
+  await page
+    .getByLabel("Kata sandi", { exact: true })
+    .fill("incorrect-password");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Email atau kata sandi belum cocok",

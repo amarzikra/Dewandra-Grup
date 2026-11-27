@@ -28,6 +28,7 @@ export const inventoryMutationSchema = z.discriminatedUnion("action", [
     .object({ action: z.literal("unlink-product"), productId: z.uuid() })
     .strict(),
   z.object({ action: z.literal("sync") }).strict(),
+  z.object({ action: z.literal("link-suggested-products") }).strict(),
 ]);
 
 export type InventoryMutationInput = z.infer<typeof inventoryMutationSchema>;

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import KasirPage from "@/features/sunlit/pages/kasir.page.jsx";
 import { siteConfig } from "@/config/site";
-import { getCatalogFn } from "@/lib/dewandra";
+import { getScopedCatalogFn } from "@/lib/dewandra";
 
 export const Route = createFileRoute("/_protected/kasir")({
-  loader: () => getCatalogFn(),
+  loader: () => getScopedCatalogFn(),
   head: () => ({ meta: [{ title: `Kasir | ${siteConfig.name}` }] }),
   component: KasirRoute,
 });

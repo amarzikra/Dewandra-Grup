@@ -55,6 +55,32 @@ function StoreLogo({ category }) {
   );
 }
 
+function ProductImage({ product, className }) {
+  if (product.imageUrl)
+    return (
+      <img
+        className={className}
+        src={product.imageUrl}
+        alt={product.name}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  return (
+    <div
+      className={`${className} catalog-image-placeholder`}
+      role="img"
+      aria-label={`Belum ada foto ${product.name}`}
+    >
+      <iconify-icon
+        icon="lucide:package"
+        aria-hidden="true"
+        style={{ fontSize: "32px" }}
+      ></iconify-icon>
+    </div>
+  );
+}
+
 function ProductCard({ product, onOpen, onAdd, isOwner }) {
   return (
     <article className="catalog-card">
@@ -65,6 +91,7 @@ function ProductCard({ product, onOpen, onAdd, isOwner }) {
         </span>
         <StatusChip product={product} />
       </div>
+      <ProductImage product={product} className="catalog-product-image" />
       <h3 className="catalog-card-name">{product.name}</h3>
       <p className="catalog-card-description">{product.description}</p>
       <p className="catalog-card-meta">
@@ -206,7 +233,9 @@ export default function Page({ mode = "public", catalog }) {
         <span className="catalog-sample-chip">
           <iconify-icon
             icon={
-              catalog?.stockSource === "live" ? "lucide:radio" : "lucide:database"
+              catalog?.stockSource === "live"
+                ? "lucide:radio"
+                : "lucide:database"
             }
             aria-hidden="true"
             style={{ fontSize: "14px" }}
@@ -283,14 +312,18 @@ export default function Page({ mode = "public", catalog }) {
         >
           Menampilkan{" "}
           <strong
-            style={{ color: "var(--color-text)", fontWeight: "var(--weight-semibold)" }}
+            style={{
+              color: "var(--color-text)",
+              fontWeight: "var(--weight-semibold)",
+            }}
           >
             {filteredProducts.length}
           </strong>{" "}
           barang
           {storeFilter === "all"
             ? " dari semua toko"
-            : " dari " + (stores.find((store) => store.id === storeFilter)?.name ?? "")}
+            : " dari " +
+              (stores.find((store) => store.id === storeFilter)?.name ?? "")}
           .
         </p>
       </section>
@@ -337,7 +370,11 @@ export default function Page({ mode = "public", catalog }) {
                 Coba kata kunci lain atau pilih semua toko untuk melihat seluruh
                 katalog.
               </p>
-              <button type="button" className="catalog-reset" onClick={resetFilters}>
+              <button
+                type="button"
+                className="catalog-reset"
+                onClick={resetFilters}
+              >
                 Reset filter
               </button>
             </div>
@@ -415,6 +452,7 @@ export default function Page({ mode = "public", catalog }) {
               <StoreLogo category={selected.storeCategory} />
               {selected.store}
             </p>
+            <ProductImage product={selected} className="catalog-dialog-image" />
             <h2 className="catalog-dialog-title" id="catalog-dialog-title">
               {selected.name}
             </h2>

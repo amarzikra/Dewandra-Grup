@@ -21,5 +21,7 @@ export const contactMessages = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("contact_messages_status_idx").on(table.status, table.createdAt)],
+  (table) => [
+    index("contact_messages_status_idx").on(table.status, table.createdAt),
+  ],
 );

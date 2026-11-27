@@ -27,9 +27,7 @@ export const purchases = pgTable(
     userId: text("user_id").references(() => user.id, {
       onDelete: "set null",
     }),
-    invoiceNumber: varchar("invoice_number", { length: 60 })
-      .notNull()
-      .unique(),
+    invoiceNumber: varchar("invoice_number", { length: 60 }).notNull().unique(),
     totalAmount: numeric("total_amount", { precision: 14, scale: 2 }).notNull(),
     paymentMethod: paymentMethodEnum("payment_method").notNull(),
     purchaseDate: timestamp("purchase_date", { withTimezone: true })

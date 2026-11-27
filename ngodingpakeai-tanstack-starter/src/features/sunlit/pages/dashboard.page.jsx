@@ -119,13 +119,11 @@ function Delta({ current, previous, neutral }) {
 }
 
 function Panel({ className, label, children }) {
-  const classes = className ? "dashboard-panel " + className : "dashboard-panel";
+  const classes = className
+    ? "dashboard-panel " + className
+    : "dashboard-panel";
   return (
-    <section
-      className={classes}
-      aria-label={label}
-      style={PANEL_STYLE}
-    >
+    <section className={classes} aria-label={label} style={PANEL_STYLE}>
       {children}
     </section>
   );
@@ -149,7 +147,9 @@ function Metric({ label, value, sub }) {
       >
         {value}
       </p>
-      <div style={{ marginTop: "var(--space-1)", minHeight: "18px" }}>{sub}</div>
+      <div style={{ marginTop: "var(--space-1)", minHeight: "18px" }}>
+        {sub}
+      </div>
     </div>
   );
 }
@@ -225,7 +225,12 @@ function FilterBar({
         aria-atomic="true"
       >
         Menampilkan{" "}
-        <strong style={{ color: "var(--color-text)", fontWeight: "var(--weight-semibold)" }}>
+        <strong
+          style={{
+            color: "var(--color-text)",
+            fontWeight: "var(--weight-semibold)",
+          }}
+        >
           {storeLabel}
         </strong>{" "}
         - {periodLabel}
@@ -243,7 +248,8 @@ function SummaryCard({ stores, periodIndex }) {
       transactions: acc.transactions + store.transactions[periodIndex],
       previousSales: acc.previousSales + store.sales[previousIndex],
       previousPurchases: acc.previousPurchases + store.purchases[previousIndex],
-      previousTransactions: acc.previousTransactions + store.transactions[previousIndex],
+      previousTransactions:
+        acc.previousTransactions + store.transactions[previousIndex],
       inventory: acc.inventory + store.inventory,
       unlinkedProducts: acc.unlinkedProducts + store.unlinkedProducts,
     }),
@@ -256,7 +262,7 @@ function SummaryCard({ stores, periodIndex }) {
       previousTransactions: 0,
       inventory: 0,
       unlinkedProducts: 0,
-    }
+    },
   );
 
   return (
@@ -307,13 +313,13 @@ function SummaryCard({ stores, periodIndex }) {
 
 function ChartCard({ stores, months, periodIndex, storeLabel }) {
   const values = months.map((_, index) =>
-    stores.reduce((sum, store) => sum + store.sales[index], 0)
+    stores.reduce((sum, store) => sum + store.sales[index], 0),
   );
   const max = Math.max(...values, 1);
   const currentMonth = months[periodIndex];
-  const accessibleSummary = months.map(
-    (month, index) => month + ": " + formatMillions(values[index])
-  ).join("; ");
+  const accessibleSummary = months
+    .map((month, index) => month + ": " + formatMillions(values[index]))
+    .join("; ");
 
   return (
     <Panel className="dashboard-chart">
@@ -324,7 +330,10 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
         </div>
         <div className="dashboard-legend" aria-hidden="true">
           <span className="dashboard-legend-item">
-            <span className="dashboard-legend-swatch" data-current="true"></span>
+            <span
+              className="dashboard-legend-swatch"
+              data-current="true"
+            ></span>
             Bulan dipilih
           </span>
           <span className="dashboard-legend-item">
@@ -335,8 +344,8 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
       </div>
 
       <p className="dashboard-sr-only">
-        Tren penjualan {storeLabel} enam bulan terakhir. {accessibleSummary}. Bulan
-        dipilih: {currentMonth}.
+        Tren penjualan {storeLabel} enam bulan terakhir. {accessibleSummary}.
+        Bulan dipilih: {currentMonth}.
       </p>
 
       <div className="dashboard-chart-plot" aria-hidden="true">
@@ -377,7 +386,9 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
           </span>
         ))}
       </div>
-      <p className="dashboard-chart-caption">Nilai penjualan dalam juta rupiah.</p>
+      <p className="dashboard-chart-caption">
+        Nilai penjualan dalam juta rupiah.
+      </p>
     </Panel>
   );
 }
@@ -391,7 +402,14 @@ function AttentionCard({ stores, storeLabel, onAction }) {
     <Panel className="dashboard-attention">
       <div className="dashboard-section-head">
         <div>
-          <h2 style={{ ...H2_STYLE, display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          <h2
+            style={{
+              ...H2_STYLE,
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--space-2)",
+            }}
+          >
             <iconify-icon
               icon="lucide:triangle-alert"
               aria-hidden="true"
@@ -460,7 +478,11 @@ function AttentionCard({ stores, storeLabel, onAction }) {
             <iconify-icon
               icon="lucide:circle-check"
               aria-hidden="true"
-              style={{ fontSize: "20px", color: "var(--color-positive)", flex: "0 0 auto" }}
+              style={{
+                fontSize: "20px",
+                color: "var(--color-positive)",
+                flex: "0 0 auto",
+              }}
             ></iconify-icon>
             <div>
               <p
@@ -542,8 +564,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
             {stores.map((store) => {
               const sales = store.sales[periodIndex];
               const purchases = store.purchases[periodIndex];
-              const hasAlert =
-                store.lowStock > 0 || store.unlinkedProducts > 0;
+              const hasAlert = store.lowStock > 0 || store.unlinkedProducts > 0;
               const statusText =
                 [
                   store.lowStock > 0
@@ -625,7 +646,11 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                       <iconify-icon
                         className="dashboard-status-icon"
                         data-tone={hasAlert ? "warning" : "positive"}
-                        icon={hasAlert ? "lucide:triangle-alert" : "lucide:circle-check"}
+                        icon={
+                          hasAlert
+                            ? "lucide:triangle-alert"
+                            : "lucide:circle-check"
+                        }
                         aria-hidden="true"
                         style={{ fontSize: "14px" }}
                       ></iconify-icon>
@@ -740,7 +765,10 @@ export default function Page({ data }) {
         periodLabel={periodOption.short}
       />
 
-      <SummaryCard stores={selectedStores} periodIndex={periodOption.monthIndex} />
+      <SummaryCard
+        stores={selectedStores}
+        periodIndex={periodOption.monthIndex}
+      />
 
       <div className="dashboard-main-grid">
         <ChartCard

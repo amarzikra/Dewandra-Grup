@@ -17,12 +17,7 @@ const orderNumberSchema = z
 export const orderProofSchema = z
   .object({
     name: z.string().trim().min(1).max(160),
-    type: z.enum([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/pdf",
-    ]),
+    type: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
     dataBase64: z.string().min(1).max(4_000_000),
   })
   .strict();
@@ -41,7 +36,7 @@ export const createOrderSchema = z
     customerAddress: z.string().trim().max(500).optional().default(""),
     notes: z.string().trim().max(1_000).optional().default(""),
     fulfillmentMethod: z.enum(["pickup", "delivery"]),
-    paymentMethod: z.enum(["transfer", "cash"]),
+    paymentMethod: z.enum(["transfer", "cash", "qris"]),
     items: z.array(orderItemSchema).min(1).max(50),
     proof: orderProofSchema.optional(),
   })

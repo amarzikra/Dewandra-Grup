@@ -40,7 +40,9 @@ export function AuthShell({ children }: AuthShellProps) {
         <div className="auth-shell-card">
           <aside className="auth-shell-aside">
             <p className="auth-shell-eyebrow">Ruang pemilik</p>
-            <p className="auth-shell-thesis">Kelola lima toko dari satu tempat.</p>
+            <p className="auth-shell-thesis">
+              Kelola lima toko dari satu tempat.
+            </p>
             <p className="auth-shell-aside-body">
               Pantau penjualan, pembelian, stok, dan riwayat transaksi dalam
               satu ruang kerja yang tenang dan teratur.
@@ -71,7 +73,9 @@ export function AuthShell({ children }: AuthShellProps) {
                 Akses pemilik dan kasir yang terpisah
               </li>
             </ul>
-            <p className="auth-shell-aside-note">Dewandra Grup · Ruang pemilik</p>
+            <p className="auth-shell-aside-note">
+              Dewandra Grup · Ruang pemilik
+            </p>
           </aside>
 
           <section className="auth-shell-form">{children}</section>

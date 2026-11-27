@@ -1,131 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { storeLogos } from "@/config/dewandra";
-
-const STORES = [
-  { id: "pupuk", name: "Rezeki Tani" },
-  { id: "bangunan", name: "Central Jaya Bangunan" },
-  { id: "atk", name: "Dewi Foto Copy" },
-  { id: "listrik", name: "Gemilang Elektronik" },
-  { id: "furniture", name: "Kasandra Furniture" },
-];
-
-const USERS = [
-  {
-    id: "user-owner",
-    name: "Pemilik",
-    email: "pemilik@dewandragrup.test",
-    role: "owner",
-    storeId: null,
-    store: "Semua toko",
-    active: true,
-    lastLogin: "26 Okt 2026 · 08.15",
-  },
-  {
-    id: "user-rina",
-    name: "Rina",
-    email: "rina@dewandragrup.test",
-    role: "cashier",
-    storeId: "pupuk",
-    store: "Rezeki Tani",
-    active: true,
-    lastLogin: "26 Okt 2026 · 07.58",
-  },
-  {
-    id: "user-agus",
-    name: "Agus",
-    email: "agus@dewandragrup.test",
-    role: "cashier",
-    storeId: "bangunan",
-    store: "Central Jaya Bangunan",
-    active: true,
-    lastLogin: "25 Okt 2026 · 16.40",
-  },
-  {
-    id: "user-sari",
-    name: "Sari",
-    email: "sari@dewandragrup.test",
-    role: "cashier",
-    storeId: "atk",
-    store: "Dewi Foto Copy",
-    active: true,
-    lastLogin: "26 Okt 2026 · 09.12",
-  },
-  {
-    id: "user-dedi",
-    name: "Dedi",
-    email: "dedi@dewandragrup.test",
-    role: "cashier",
-    storeId: "listrik",
-    store: "Gemilang Elektronik",
-    active: false,
-    lastLogin: "12 Okt 2026 · 14.05",
-  },
-  {
-    id: "user-maya",
-    name: "Maya",
-    email: "maya@dewandragrup.test",
-    role: "cashier",
-    storeId: "furniture",
-    store: "Kasandra Furniture",
-    active: true,
-    lastLogin: "25 Okt 2026 · 11.20",
-  },
-];
-
-const ACTIVITIES = [
-  {
-    id: "act-1",
-    icon: "lucide:log-in",
-    tone: "neutral",
-    text: "Rina masuk ke ruang kasir",
-    time: "26 Okt 2026 · 07.58",
-  },
-  {
-    id: "act-2",
-    icon: "lucide:shopping-cart",
-    tone: "positive",
-    text: "Penjualan INV-2026-0042 disimpan",
-    time: "26 Okt 2026 · 10.42",
-  },
-  {
-    id: "act-3",
-    icon: "lucide:package",
-    tone: "positive",
-    text: "Pembelian PO-2026-0319 diterima",
-    time: "25 Okt 2026 · 11.20",
-  },
-  {
-    id: "act-4",
-    icon: "lucide:user-x",
-    tone: "warning",
-    text: "Akun Dedi dinonaktifkan",
-    time: "12 Okt 2026 · 14.10",
-  },
-  {
-    id: "act-5",
-    icon: "lucide:sliders-horizontal",
-    tone: "neutral",
-    text: "Stok Kertas A4 disesuaikan",
-    time: "22 Okt 2026 · 09.05",
-  },
-];
+import { formatDateTime } from "@/features/sunlit/format";
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function nowLabel() {
-  const now = new Date();
-  const date = now.toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-  const time = now.toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return date + " · " + time;
 }
 
 function initials(name) {
@@ -138,22 +17,26 @@ function initials(name) {
     .toUpperCase();
 }
 
-export default function Page() {
-  const [users, setUsers] = useState(USERS);
-  const [activities, setActivities] = useState(ACTIVITIES);
+export default function Page({ data }) {
+  const router = useRouter();
+  const users = data.users;
+  const stores = data.stores;
+  const activities = data.activities;
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
+    password: "",
     role: "cashier",
-    storeId: "pupuk",
+    storeId: stores[0]?.id ?? "",
   });
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
-  const [userSeq, setUserSeq] = useState(7);
+  const [saving, setSaving] = useState(false);
   const addRef = useRef(null);
   const nameRef = useRef(null);
   const emailRef = useRef(null);
+  const passwordRef = useRef(null);
   const storeRef = useRef(null);
 
   useEffect(() => {
@@ -171,12 +54,18 @@ export default function Page() {
     };
   }, [addOpen]);
 
-  const ownerCount = users.filter((user) => user.role === "owner").length;
-  const cashierCount = users.filter((user) => user.role === "cashier").length;
+  const ownerCount = users.filter((user) => user.role === "admin").length;
+  const cashierCount = users.filter((user) => user.role === "user").length;
   const inactiveCount = users.filter((user) => !user.active).length;
 
   function openAdd() {
-    setForm({ name: "", email: "", role: "cashier", storeId: "pupuk" });
+    setForm({
+      name: "",
+      email: "",
+      password: "",
+      role: "cashier",
+      storeId: stores[0]?.id ?? "",
+    });
     setErrors({});
     setAddOpen(true);
   }
@@ -197,7 +86,9 @@ export default function Page() {
       ...previous,
       role,
       storeId:
-        role === "cashier" && !previous.storeId ? "pupuk" : previous.storeId,
+        role === "cashier" && !previous.storeId
+          ? (stores[0]?.id ?? "")
+          : previous.storeId,
     }));
     if (errors.store) {
       setErrors((previous) => {
@@ -208,7 +99,7 @@ export default function Page() {
     }
   }
 
-  function addUser(event) {
+  async function addUser(event) {
     event.preventDefault();
     const nextErrors = {};
     if (!form.name.trim()) {
@@ -220,10 +111,13 @@ export default function Page() {
       nextErrors.email = "Masukkan alamat email yang valid.";
     } else if (
       users.some(
-        (user) => user.email.toLowerCase() === form.email.trim().toLowerCase()
+        (user) => user.email.toLowerCase() === form.email.trim().toLowerCase(),
       )
     ) {
       nextErrors.email = "Email sudah digunakan.";
+    }
+    if (form.password.length < 8) {
+      nextErrors.password = "Kata sandi minimal 8 karakter.";
     }
     if (form.role === "cashier" && !form.storeId) {
       nextErrors.store = "Pilih toko untuk kasir.";
@@ -234,58 +128,77 @@ export default function Page() {
         nameRef.current.focus();
       } else if (nextErrors.email && emailRef.current) {
         emailRef.current.focus();
+      } else if (nextErrors.password && passwordRef.current) {
+        passwordRef.current.focus();
       } else if (nextErrors.store && storeRef.current) {
         storeRef.current.focus();
       }
       return;
     }
 
-    const store = STORES.find((candidate) => candidate.id === form.storeId);
-    const newUser = {
-      id: "user-" + userSeq,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      role: form.role,
-      storeId: form.role === "owner" ? null : store ? store.id : null,
-      store: form.role === "owner" ? "Semua toko" : store ? store.name : "Semua toko",
-      active: true,
-      lastLogin: "Belum masuk",
-    };
-    setUsers((previous) => [newUser, ...previous]);
-    setActivities((previous) => [
-      {
-        id: "activity-" + Date.now(),
-        icon: "lucide:user-plus",
-        tone: "positive",
-        text: "Pengguna baru " + newUser.name + " ditambahkan",
-        time: nowLabel(),
-      },
-      ...previous,
-    ]);
-    setUserSeq((previous) => previous + 1);
-    setNotice("Pengguna " + newUser.name + " ditambahkan.");
-    addRef.current?.close();
+    const role = form.role === "owner" ? "admin" : "user";
+    setSaving(true);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          role,
+          storeId: role === "admin" ? null : form.storeId,
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          body?.error?.message || "Pengguna gagal ditambahkan. Coba lagi.",
+        );
+      }
+      addRef.current?.close();
+      setNotice("Pengguna " + form.name.trim() + " ditambahkan.");
+      await router.invalidate();
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Pengguna gagal ditambahkan. Coba lagi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function toggleUser(user) {
-    if (user.role === "owner") return;
+  async function toggleUser(user) {
+    if (user.role === "admin") return;
     const nextActive = !user.active;
-    setUsers((previous) =>
-      previous.map((candidate) =>
-        candidate.id === user.id ? { ...candidate, active: nextActive } : candidate
-      )
-    );
-    setActivities((previous) => [
-      {
-        id: "activity-" + Date.now(),
-        icon: nextActive ? "lucide:user-check" : "lucide:user-x",
-        tone: nextActive ? "positive" : "warning",
-        text: "Akun " + user.name + (nextActive ? " diaktifkan" : " dinonaktifkan"),
-        time: nowLabel(),
-      },
-      ...previous,
-    ]);
-    setNotice("Akun " + user.name + (nextActive ? " diaktifkan." : " dinonaktifkan."));
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: nextActive }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          body?.error?.message || "Status akun gagal diubah. Coba lagi.",
+        );
+      }
+      setNotice(
+        "Akun " + user.name + (nextActive ? " diaktifkan." : " dinonaktifkan."),
+      );
+      await router.invalidate();
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Status akun gagal diubah. Coba lagi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -300,11 +213,19 @@ export default function Page() {
         </div>
         <div className="pengguna-header-actions">
           <span className="pengguna-chip">
-            <iconify-icon icon="lucide:info" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
-            Data contoh
+            <iconify-icon
+              icon="lucide:database"
+              aria-hidden="true"
+              style={{ fontSize: "14px" }}
+            ></iconify-icon>
+            Data database
           </span>
           <button type="button" className="pengguna-primary" onClick={openAdd}>
-            <iconify-icon icon="lucide:user-plus" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+            <iconify-icon
+              icon="lucide:user-plus"
+              aria-hidden="true"
+              style={{ fontSize: "18px" }}
+            ></iconify-icon>
             Tambah pengguna
           </button>
         </div>
@@ -349,7 +270,9 @@ export default function Page() {
 
           <div className="pengguna-table-scroll">
             <table className="pengguna-table">
-              <caption className="pengguna-sr-only">Daftar akun pengguna</caption>
+              <caption className="pengguna-sr-only">
+                Daftar akun pengguna
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Nama</th>
@@ -369,28 +292,32 @@ export default function Page() {
                           {initials(user.name)}
                         </span>
                         <span className="pengguna-user-copy">
-                          <span className="pengguna-user-name">{user.name}</span>
-                          <span className="pengguna-user-email">{user.email}</span>
+                          <span className="pengguna-user-name">
+                            {user.name}
+                          </span>
+                          <span className="pengguna-user-email">
+                            {user.email}
+                          </span>
                         </span>
                       </div>
                     </td>
                     <td>
                       <span className="pengguna-role">
-                        {user.role === "owner" ? "Pemilik" : "Kasir"}
+                        {user.role === "admin" ? "Pemilik" : "Kasir"}
                       </span>
                     </td>
                     <td>
                       <span className="store-cell">
-                        {user.storeId ? (
+                        {user.storeSlug ? (
                           <img
                             className="store-cell-logo"
-                            src={storeLogos[user.storeId]}
+                            src={storeLogos[user.storeSlug]}
                             alt=""
                             loading="lazy"
                             decoding="async"
                           />
                         ) : null}
-                        {user.store}
+                        {user.storeName ?? "Semua toko"}
                       </span>
                     </td>
                     <td>
@@ -398,16 +325,24 @@ export default function Page() {
                         <iconify-icon
                           className="pengguna-status-icon"
                           data-tone={user.active ? "positive" : "danger"}
-                          icon={user.active ? "lucide:circle-check" : "lucide:x-circle"}
+                          icon={
+                            user.active
+                              ? "lucide:circle-check"
+                              : "lucide:x-circle"
+                          }
                           aria-hidden="true"
                           style={{ fontSize: "14px" }}
                         ></iconify-icon>
                         {user.active ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
-                    <td className="pengguna-last-login">{user.lastLogin}</td>
+                    <td className="pengguna-last-login">
+                      {user.lastLogin
+                        ? formatDateTime(user.lastLogin)
+                        : "Belum masuk"}
+                    </td>
                     <td>
-                      {user.role === "owner" ? (
+                      {user.role === "admin" ? (
                         <span className="pengguna-owner-note">Akses penuh</span>
                       ) : (
                         <button
@@ -418,8 +353,11 @@ export default function Page() {
                               : "pengguna-action"
                           }
                           aria-label={
-                            (user.active ? "Nonaktifkan akun " : "Aktifkan akun ") + user.name
+                            (user.active
+                              ? "Nonaktifkan akun "
+                              : "Aktifkan akun ") + user.name
                           }
+                          disabled={saving}
                           onClick={() => toggleUser(user)}
                         >
                           {user.active ? "Nonaktifkan" : "Aktifkan"}
@@ -431,9 +369,12 @@ export default function Page() {
               </tbody>
             </table>
           </div>
-          <p className="pengguna-table-hint">Geser tabel untuk melihat semua kolom.</p>
+          <p className="pengguna-table-hint">
+            Geser tabel untuk melihat semua kolom.
+          </p>
           <p className="pengguna-table-note">
-            Pemilik melihat semua toko; kasir hanya melihat toko yang ditugaskan.
+            Pemilik melihat semua toko; kasir hanya melihat toko yang
+            ditugaskan.
           </p>
         </section>
 
@@ -441,14 +382,19 @@ export default function Page() {
           <div className="pengguna-panel-head">
             <div>
               <h2 className="pengguna-panel-title">Aktivitas penting</h2>
-              <p className="pengguna-panel-sub">Jejak perubahan akun dan operasional.</p>
+              <p className="pengguna-panel-sub">
+                Jejak perubahan akun dan operasional.
+              </p>
             </div>
           </div>
 
           <ul className="pengguna-activity-list">
             {activities.map((activity) => (
               <li className="pengguna-activity-item" key={activity.id}>
-                <span className="pengguna-activity-icon" data-tone={activity.tone}>
+                <span
+                  className="pengguna-activity-icon"
+                  data-tone={activity.tone}
+                >
                   <iconify-icon
                     icon={activity.icon}
                     aria-hidden="true"
@@ -456,31 +402,38 @@ export default function Page() {
                   ></iconify-icon>
                 </span>
                 <span className="pengguna-activity-copy">
-                  <span className="pengguna-activity-text">{activity.text}</span>
-                  <span className="pengguna-activity-time">{activity.time}</span>
+                  <span className="pengguna-activity-text">
+                    {activity.text}
+                  </span>
+                  <span className="pengguna-activity-time">
+                    {formatDateTime(activity.time)}
+                  </span>
                 </span>
               </li>
             ))}
           </ul>
           <p className="pengguna-activity-note">
-            Aktivitas dari prototype ini muncul di bagian atas daftar.
+            Aktivitas terbaru dari perubahan akun tersimpan di sistem.
           </p>
         </aside>
       </div>
 
-      <p className="pengguna-sample-note">
-        <iconify-icon icon="lucide:info" aria-hidden="true" style={{ flex: "0 0 auto", fontSize: "14px" }}></iconify-icon>
-        Data pengguna dan aktivitas adalah contoh. Perubahan hanya tersimpan selama prototype
-        dibuka dan tidak mengubah autentikasi nyata.
-      </p>
-
-      <div className="pengguna-toast-region" role="status" aria-live="polite" aria-atomic="true">
+      <div
+        className="pengguna-toast-region"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
         {notice ? (
           <div className="pengguna-toast">
             <iconify-icon
               icon="lucide:info"
               aria-hidden="true"
-              style={{ flex: "0 0 auto", fontSize: "18px", color: "var(--color-accent-text)" }}
+              style={{
+                flex: "0 0 auto",
+                fontSize: "18px",
+                color: "var(--color-accent-text)",
+              }}
             ></iconify-icon>
             <div className="pengguna-toast-copy">
               <span className="pengguna-toast-title">Pemberitahuan</span>
@@ -492,7 +445,11 @@ export default function Page() {
               aria-label="Tutup pemberitahuan"
               onClick={() => setNotice("")}
             >
-              <iconify-icon icon="lucide:x" aria-hidden="true" style={{ fontSize: "16px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:x"
+                aria-hidden="true"
+                style={{ fontSize: "16px" }}
+              ></iconify-icon>
             </button>
           </div>
         ) : null}
@@ -513,7 +470,10 @@ export default function Page() {
           <div className="pengguna-dialog-inner">
             <div className="pengguna-dialog-top">
               <div>
-                <h2 className="pengguna-dialog-title" id="pengguna-dialog-title">
+                <h2
+                  className="pengguna-dialog-title"
+                  id="pengguna-dialog-title"
+                >
                   Tambah pengguna
                 </h2>
                 <p className="pengguna-dialog-sub">
@@ -526,14 +486,21 @@ export default function Page() {
                 aria-label="Tutup form pengguna"
                 onClick={() => addRef.current?.close()}
               >
-                <iconify-icon icon="lucide:x" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+                <iconify-icon
+                  icon="lucide:x"
+                  aria-hidden="true"
+                  style={{ fontSize: "18px" }}
+                ></iconify-icon>
               </button>
             </div>
 
             <form className="pengguna-form" onSubmit={addUser} noValidate>
               <div className="pengguna-form-row">
                 <div className="pengguna-form-field">
-                  <label className="pengguna-form-label" htmlFor="pengguna-name">
+                  <label
+                    className="pengguna-form-label"
+                    htmlFor="pengguna-name"
+                  >
                     Nama
                   </label>
                   <input
@@ -544,19 +511,30 @@ export default function Page() {
                     autoComplete="name"
                     value={form.name}
                     aria-invalid={errors.name ? "true" : "false"}
-                    aria-describedby={errors.name ? "pengguna-name-error" : undefined}
-                    onChange={(event) => updateField("name", event.target.value)}
+                    aria-describedby={
+                      errors.name ? "pengguna-name-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("name", event.target.value)
+                    }
                   />
                   {errors.name ? (
                     <p className="pengguna-form-error" id="pengguna-name-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.name}
                     </p>
                   ) : null}
                 </div>
 
                 <div className="pengguna-form-field">
-                  <label className="pengguna-form-label" htmlFor="pengguna-email">
+                  <label
+                    className="pengguna-form-label"
+                    htmlFor="pengguna-email"
+                  >
                     Email
                   </label>
                   <input
@@ -567,12 +545,23 @@ export default function Page() {
                     autoComplete="email"
                     value={form.email}
                     aria-invalid={errors.email ? "true" : "false"}
-                    aria-describedby={errors.email ? "pengguna-email-error" : undefined}
-                    onChange={(event) => updateField("email", event.target.value)}
+                    aria-describedby={
+                      errors.email ? "pengguna-email-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("email", event.target.value)
+                    }
                   />
                   {errors.email ? (
-                    <p className="pengguna-form-error" id="pengguna-email-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                    <p
+                      className="pengguna-form-error"
+                      id="pengguna-email-error"
+                    >
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.email}
                     </p>
                   ) : null}
@@ -581,7 +570,49 @@ export default function Page() {
 
               <div className="pengguna-form-row">
                 <div className="pengguna-form-field">
-                  <label className="pengguna-form-label" htmlFor="pengguna-role">
+                  <label
+                    className="pengguna-form-label"
+                    htmlFor="pengguna-password"
+                  >
+                    Kata sandi
+                  </label>
+                  <input
+                    ref={passwordRef}
+                    id="pengguna-password"
+                    className="pengguna-form-input"
+                    type="password"
+                    autoComplete="new-password"
+                    value={form.password}
+                    aria-invalid={errors.password ? "true" : "false"}
+                    aria-describedby={
+                      errors.password ? "pengguna-password-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("password", event.target.value)
+                    }
+                  />
+                  {errors.password ? (
+                    <p
+                      className="pengguna-form-error"
+                      id="pengguna-password-error"
+                    >
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
+                      {errors.password}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="pengguna-form-row">
+                <div className="pengguna-form-field">
+                  <label
+                    className="pengguna-form-label"
+                    htmlFor="pengguna-role"
+                  >
                     Peran
                   </label>
                   <select
@@ -596,7 +627,10 @@ export default function Page() {
                 </div>
 
                 <div className="pengguna-form-field">
-                  <label className="pengguna-form-label" htmlFor="pengguna-store">
+                  <label
+                    className="pengguna-form-label"
+                    htmlFor="pengguna-store"
+                  >
                     Toko
                   </label>
                   <select
@@ -606,18 +640,29 @@ export default function Page() {
                     value={form.storeId}
                     disabled={form.role === "owner"}
                     aria-invalid={errors.store ? "true" : "false"}
-                    aria-describedby={errors.store ? "pengguna-store-error" : undefined}
-                    onChange={(event) => updateField("storeId", event.target.value)}
+                    aria-describedby={
+                      errors.store ? "pengguna-store-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("storeId", event.target.value)
+                    }
                   >
-                    {STORES.map((store) => (
+                    {stores.map((store) => (
                       <option value={store.id} key={store.id}>
                         {store.name}
                       </option>
                     ))}
                   </select>
                   {errors.store ? (
-                    <p className="pengguna-form-error" id="pengguna-store-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                    <p
+                      className="pengguna-form-error"
+                      id="pengguna-store-error"
+                    >
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.store}
                     </p>
                   ) : null}
@@ -626,19 +671,30 @@ export default function Page() {
 
               {form.role === "owner" ? (
                 <p className="pengguna-form-note">
-                  Pemilik memiliki akses ke semua toko. Pilihan toko dinonaktifkan.
+                  Pemilik memiliki akses ke semua toko. Pilihan toko
+                  dinonaktifkan.
                 </p>
               ) : null}
 
-              <p className="pengguna-form-status" role="status" aria-live="polite">
+              <p
+                className="pengguna-form-status"
+                role="status"
+                aria-live="polite"
+              >
                 {Object.keys(errors).length > 0
-                  ? "Periksa " + Object.keys(errors).length + " kolom yang perlu diperbaiki."
+                  ? "Periksa " +
+                    Object.keys(errors).length +
+                    " kolom yang perlu diperbaiki."
                   : ""}
               </p>
 
               <div className="pengguna-dialog-actions">
-                <button type="submit" className="pengguna-dialog-primary">
-                  Simpan pengguna
+                <button
+                  type="submit"
+                  className="pengguna-dialog-primary"
+                  disabled={saving}
+                >
+                  {saving ? "Menyimpan..." : "Simpan pengguna"}
                 </button>
                 <button
                   type="button"
@@ -649,7 +705,8 @@ export default function Page() {
                 </button>
               </div>
               <p className="pengguna-dialog-note">
-                Prototype: akun baru hanya tersimpan selama halaman ini dibuka.
+                Akun baru langsung aktif. Bagikan email dan kata sandi ini
+                kepada pengguna yang bersangkutan.
               </p>
             </form>
           </div>

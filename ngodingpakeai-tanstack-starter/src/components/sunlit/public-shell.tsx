@@ -47,13 +47,19 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
 
       <header className="public-shell-header">
         <div className="public-shell-header-inner">
-          <Link className="public-shell-brand" to="/" aria-label="Dewandra Grup — Beranda">
+          <Link
+            className="public-shell-brand"
+            to="/"
+            aria-label="Dewandra Grup — Beranda"
+          >
             <span className="public-shell-brand-mark" aria-hidden="true">
               DG
             </span>
             <span className="public-shell-brand-copy">
               <span className="public-shell-brand-name">Dewandra Grup</span>
-              <span className="public-shell-brand-sub">Lima toko, satu tempat</span>
+              <span className="public-shell-brand-sub">
+                Lima toko, satu tempat
+              </span>
             </span>
           </Link>
 
@@ -104,7 +110,9 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
                 </span>
                 <span className="public-shell-brand-copy">
                   <span className="public-shell-brand-name">Dewandra Grup</span>
-                  <span className="public-shell-brand-sub">Lima toko, satu tempat</span>
+                  <span className="public-shell-brand-sub">
+                    Lima toko, satu tempat
+                  </span>
                 </span>
               </Link>
               <p className="public-shell-footer-desc">
@@ -136,7 +144,10 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
                   </li>
                 ))}
                 <li>
-                  <Link className="public-shell-footer-link" to="/lacak-pesanan">
+                  <Link
+                    className="public-shell-footer-link"
+                    to="/lacak-pesanan"
+                  >
                     Lacak pesanan
                   </Link>
                 </li>
@@ -152,7 +163,10 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
               <p className="public-shell-footer-title">Kontak</p>
               <ul className="public-shell-footer-list">
                 <li>
-                  <Link className="public-shell-footer-link" to="/profil-kontak">
+                  <Link
+                    className="public-shell-footer-link"
+                    to="/profil-kontak"
+                  >
                     Hubungi admin
                   </Link>
                 </li>
@@ -175,7 +189,10 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
                   </a>
                 </li>
                 <li>
-                  <Link className="public-shell-footer-link" to="/profil-kontak">
+                  <Link
+                    className="public-shell-footer-link"
+                    to="/profil-kontak"
+                  >
                     Lokasi & jam buka
                   </Link>
                 </li>

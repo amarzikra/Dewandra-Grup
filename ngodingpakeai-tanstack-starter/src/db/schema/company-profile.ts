@@ -1,9 +1,4 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const companyProfile = pgTable("company_profile", {
   id: uuid("id").defaultRandom().primaryKey(),

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { companyProfile, storeLogos } from "@/config/dewandra";
+import BarcodeScanner from "@/features/sunlit/barcode-scanner.jsx";
 
 function formatPrice(value) {
   return "Rp " + value.toLocaleString("id-ID");
@@ -23,6 +24,7 @@ export default function Page({ catalog }) {
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [search, setSearch] = useState("");
   const [barcode, setBarcode] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [amountPaid, setAmountPaid] = useState("");
@@ -138,9 +140,8 @@ export default function Page({ catalog }) {
     }
   }
 
-  function addByBarcode(event) {
-    event.preventDefault();
-    const code = barcode.trim().toLowerCase();
+  function addByCode(rawCode) {
+    const code = (rawCode ?? "").trim().toLowerCase();
     if (!code) {
       setNotice("Masukkan barcode atau SKU terlebih dahulu.");
       return;
@@ -156,6 +157,16 @@ export default function Page({ catalog }) {
     }
     addToCart(product);
     setBarcode("");
+  }
+
+  function addByBarcode(event) {
+    event.preventDefault();
+    addByCode(barcode);
+  }
+
+  function handleScan(rawValue) {
+    setBarcode("");
+    addByCode(rawValue);
   }
 
   function setQty(productId, nextQty) {
@@ -358,17 +369,31 @@ export default function Page({ catalog }) {
                 onChange={(event) => setBarcode(event.target.value)}
               />
             </div>
-            <button type="submit" className="kasir-barcode-add">
-              <iconify-icon
-                icon="lucide:scan-line"
-                aria-hidden="true"
-                style={{ fontSize: "16px" }}
-              ></iconify-icon>
-              Tambah
-            </button>
+            <div className="kasir-barcode-actions">
+              <button type="submit" className="kasir-barcode-add">
+                <iconify-icon
+                  icon="lucide:scan-line"
+                  aria-hidden="true"
+                  style={{ fontSize: "16px" }}
+                ></iconify-icon>
+                Tambah
+              </button>
+              <button
+                type="button"
+                className="kasir-barcode-add kasir-barcode-scan"
+                onClick={() => setScannerOpen(true)}
+              >
+                <iconify-icon
+                  icon="lucide:camera"
+                  aria-hidden="true"
+                  style={{ fontSize: "16px" }}
+                ></iconify-icon>
+                Kamera
+              </button>
+            </div>
             <p className="kasir-barcode-note">
-              Simulasi barcode: masukkan SKU atau kode barang, lalu tekan
-              Tambah.
+              Masukkan SKU/kode barang atau gunakan kamera untuk memindai
+              barcode.
             </p>
           </form>
 
@@ -862,6 +887,11 @@ export default function Page({ catalog }) {
           </div>
         ) : null}
       </dialog>
+      <BarcodeScanner
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onDetect={handleScan}
+      />
     </div>
   );
 }

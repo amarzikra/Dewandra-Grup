@@ -143,18 +143,38 @@ export default function PaymentInstructions({ order, phone, onUploaded }) {
         </div>
       ) : isQris ? (
         <div className="pay-qris">
-          <p>
-            Minta kode QRIS admin, lalu bayar sesuai total di atas. Setelah
-            bayar, unggah bukti pembayaran.
-          </p>
-          <a
-            className="pay-wa"
-            href={orderWhatsappUrl(order)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Minta QRIS via WhatsApp
-          </a>
+          {companyProfile.qrisImage ? (
+            <>
+              <p>
+                Scan QRIS statis Dewandra Grup di bawah, bayar tepat{" "}
+                {formatPrice(order.totalAmount)}, lalu unggah bukti pembayaran.
+              </p>
+              <img
+                className="pay-qris-image"
+                src={companyProfile.qrisImage}
+                alt="QRIS statis Dewandra Grup"
+              />
+              <p>
+                Pembayaran diverifikasi admin setelah bukti diterima. Jika QR
+                tidak terbaca, hubungi admin via WhatsApp.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Minta kode QRIS admin, lalu bayar sesuai total di atas. Setelah
+                bayar, unggah bukti pembayaran.
+              </p>
+              <a
+                className="pay-wa"
+                href={orderWhatsappUrl(order)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Minta QRIS via WhatsApp
+              </a>
+            </>
+          )}
         </div>
       ) : (
         <div className="pay-accounts">
@@ -188,8 +208,8 @@ export default function PaymentInstructions({ order, phone, onUploaded }) {
           </div>
           {hasProof ? (
             <p className="pay-upload-copy">
-              Bukti sedang menunggu verifikasi admin. Kamu bisa mengganti
-              bukti bila salah unggah.
+              Bukti sedang menunggu verifikasi admin. Kamu bisa mengganti bukti
+              bila salah unggah.
             </p>
           ) : (
             <p className="pay-upload-copy">

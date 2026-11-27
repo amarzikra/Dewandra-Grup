@@ -42,35 +42,39 @@ Identitas perusahaan (nama, telepon, WhatsApp, jam buka, rekening, logo toko) di
 
 - **Beranda** — hero, lima layanan toko, sorotan profil, dan tombol WhatsApp.
 - **Katalog** — pencarian nama/kode barang, filter per toko, detail produk, status stok (`Tersedia`, `Stok menipis`, `Habis`), dan tambah ke keranjang.
-- **Checkout** — data pembeli, ambil di toko atau kirim, pembayaran tunai/transfer/QRIS, unggah bukti bayar (maks. 2 MB), dan nomor pesanan.
+- **Checkout** — data pembeli, ambil di toko atau kirim, pembayaran tunai/transfer/QRIS statis, unggah bukti bayar (maks. 2 MB), dan nomor pesanan.
 - **Lacak pesanan** — cek status dengan kode pesanan + nomor WhatsApp.
 - **Profil & kontak** — cerita perusahaan, galeri, alamat/jam buka, formulir kontak, dan WhatsApp.
 
 **Halaman internal (login)**
 
 - **Dashboard pemilik** — ringkasan penjualan, pembelian, nilai persediaan, grafik tren enam bulan, filter toko/periode, dan peringatan stok menipis.
-- **Kasir** — pilih toko, pindai barcode/SKU atau cari manual, keranjang, pembayaran tunai/transfer, struk, dan pembatalan transaksi tanpa mengubah stok.
-- **Katalog pemilik** — daftar produk internal per toko.
+- **Kasir** — pilih toko, pindai barcode lewat kamera atau ketik SKU/kode manual, keranjang, pembayaran tunai/transfer, struk, dan pembatalan transaksi tanpa mengubah stok.
+- **Kelola produk** — tambah/edit/nonaktifkan barang per toko, upload foto, dan lihat foto/placeholder di katalog publik.
 - **Pesanan** — daftar pesanan masuk, cari/filter status, verifikasi bukti bayar, dan ubah status pesanan.
-- **Stok & pembelian** — catat pembelian dari pemasok, penyesuaian stok, dan peringatan stok minimum.
+- **Stok & pembelian** — pantau stok dari aplikasi stok, kelola tautan toko/barang dan sinkronisasi; pembelian serta penyesuaian dilakukan di aplikasi stok.
 - **Riwayat** — penjualan/pembelian per toko, filter tanggal/toko, detail transaksi, dan jejak perubahan stok.
 - **Pengguna** — kelola akun kasir/pemilik dan catatan aktivitas.
 - **Akun** — sign-up, sign-in, sign-out dengan sesi server-side; role `admin` untuk pemilik dan role default `user` untuk kasir.
 
 ## Status implementasi
 
-Terhubung penuh ke PostgreSQL dan API server:
+Seluruh halaman dan API utama sudah memakai PostgreSQL dan service server:
 
-- Autentikasi dan sesi (Better Auth), migrasi, seed, dan role.
-- Katalog publik (`getCatalogFn` → `dewandra.service.server.ts`).
-- Checkout, lacak pesanan, unggah/hapus bukti bayar, serta pengelolaan pesanan (`src/services/orders.service.server.ts`, `src/routes/api/orders/**`).
+- Autentikasi, sesi, migrasi, seed, dan peran (Better Auth). Akun dikelola lewat `/api/admin/users` (buat, nonaktifkan/aktifkan) dengan jejak di `activity_logs`.
+- Katalog, checkout (tunai/transfer/QRIS), lacak pesanan, bukti bayar, dan pengelolaan pesanan.
+- Dashboard, kasir, stok, riwayat, riwayat/detail transaksi, dan pengguna memakai loader + service database; tidak ada lagi data contoh di halaman internal.
+- Sumber stok adalah aplikasi stok eksternal. `sumber-stok.page.jsx` mengelola tautan toko/barang, saran otomatis, dan sinkronisasi stok; pembelian serta penyesuaian stok dilakukan di aplikasi stok.
+- Akses per toko dijalankan di server: pemilik (`admin`) melihat semua toko, kasir yang sudah diberi toko hanya melihat tokonya. Akun tanpa toko masih memakai akses semua toko, jadi tetapkan toko lewat halaman Pengguna.
+- Formulir kontak tersimpan di `contact_messages` lewat `POST /api/contact`.
+- Pemindai barcode kasir memakai `BarcodeDetector` bila browser mendukung; input manual tetap tersedia sebagai fallback.
+- Produk dikelola lewat `/katalog-pemilik` (`/api/admin/products`). Foto disimpan di `public/products/` (diabaikan git), database menyimpan path-nya; barang tanpa foto memakai placeholder.
 
-Halaman berikut masih memakai **data contoh di sisi klien** dan perlu disambungkan ke service/database pada pengembangan berikutnya:
+Yang masih perlu disiapkan sebelum produksi:
 
-- Dashboard pemilik (`dashboard.page.jsx`) — service agregasi `getDashboardData()` sudah tersedia, tinggal dipakai sebagai loader.
-- Kasir (`kasir.page.jsx`), stok (`stok.page.jsx`), riwayat (`riwayat.page.jsx`), dan pengguna (`pengguna.page.jsx`).
-- Formulir kontak (`profil-kontak.page.jsx`) — service `createContactMessage()` dan schema Zod sudah tersedia, tetapi belum ada route API yang memanggilnya.
-- Data contoh pada halaman-halaman tersebut bukan transaksi nyata; jangan dipakai untuk laporan produksi sampai terhubung ke database.
+- **QRIS statis:** taruh gambar QRIS toko di `public/` dan isi `VITE_QRIS_IMAGE` (misalnya `/qris.png`). Jika kosong, pembayaran QRIS menampilkan instruksi minta kode via WhatsApp.
+- **Backup:** `.github/workflows/backup.yml` menjalankan `npm run db:backup` harian memakai secret `DATABASE_URL`. Pulihkan dengan `npm run db:restore -- backups/<file>.sql --force`, lalu uji hasilnya secara berkala.
+- **Tautan stok:** barang yang belum tertaut tidak bisa dijual. Gunakan tombol “Tautkan N saran” di Sumber Stok atau taut manual satu per satu.
 
 ## Teknologi
 
@@ -115,6 +119,16 @@ npm run role:set -- email@anda.com admin
 
 `npm run db:seed` mengisi lima toko, sepuluh produk contoh, pemasok, dan transaksi contoh. Seed bersifat idempoten (aman dijalankan ulang).
 
+Untuk mengimpor daftar barang toko pupuk dari Excel (sheet `foto barang/data_barang_dengan_kolom_gambar.xlsx`) beserta foto yang namanya sama dengan nama barang:
+
+```sh
+npm run db:import-products
+```
+
+Skrip ini bisa dijalankan ulang: barang dicocokkan berdasarkan nama, SKU `PUP-xxx` dibuat otomatis, dan foto disalin ke `public/products/`. Barang tanpa foto tetap terimport dengan placeholder. Gunakan `--excel <path>` dan `--photos <folder>` jika lokasinya berbeda.
+
+Produk contoh dari `npm run db:seed` bisa dibuang dengan `npm run db:clean-seed` (ikut menghapus transaksi contoh yang terkait). Foto lalu diseragamkan dengan `npm run products:resize-images` menjadi 600×600 WebP; path di database ikut diperbarui dan file tak terpakai dihapus. Jalankan resize setelah import foto terakhir kali.
+
 ## Domain lokal dan SSO Stok
 
 Jalankan tiga proses di terminal terpisah:
@@ -149,6 +163,7 @@ Nilai privat disimpan di `.env.local` (diabaikan git). Contoh ada di `.env.examp
 | `DATABASE_URL`           | Ya    | Koneksi runtime PostgreSQL. Kosongkan agar setup Docker otomatis.                          |
 | `MIGRATION_DATABASE_URL` | Tidak | Koneksi langsung untuk migrasi bila `DATABASE_URL` memakai pooler.                         |
 | `POSTGRES_PORT`          | Tidak | Port database lokal tetap. Default: port tinggi acak.                                      |
+| `VITE_QRIS_IMAGE`        | Tidak | Path publik gambar QRIS statis toko, mis. `/qris.png`. Kosongkan untuk instruksi WhatsApp. |
 
 Jangan commit `.env.local`, kredensial, atau connection string.
 
@@ -171,6 +186,11 @@ Jangan commit `.env.local`, kredensial, atau connection string.
 | `npm run db:generate`                                 | Buat SQL migrasi setelah ubah schema                               |
 | `npm run db:migrate`                                  | Terapkan migrasi                                                   |
 | `npm run db:seed`                                     | Isi data contoh Dewandra Grup                                      |
+| `npm run db:import-products`                          | Impor barang dari Excel + foto folder `foto barang`                |
+| `npm run db:clean-seed`                               | Hapus produk & transaksi contoh, simpan barang hasil impor         |
+| `npm run products:resize-images`                      | Seragamkan foto produk jadi 600×600 WebP + buang file tak terpakai |
+| `npm run db:backup`                                   | Buat dump SQL di folder `backups/`                                 |
+| `npm run db:restore -- <file> --force`                | Pulihkan database dari dump SQL (menimpa data)                     |
 | `npm run db:studio`                                   | Buka Drizzle Studio                                                |
 | `npm run db:up` / `db:down` / `db:status` / `db:logs` | Kelola database Docker                                             |
 | `npm run role:set -- <email> <role>`                  | Ubah role akun (`admin`/`user`)                                    |
@@ -252,34 +272,39 @@ Konvensi penting:
 
 **Internal (perlu login)**
 
-| Path               | Halaman                      |
-| ------------------ | ---------------------------- |
-| `/dashboard`       | Dashboard pemilik            |
-| `/kasir`           | Kasir transaksi              |
-| `/katalog-pemilik` | Katalog internal             |
-| `/pesanan`         | Kelola pesanan masuk         |
-| `/stok`            | Stok, pembelian, penyesuaian |
-| `/riwayat`         | Riwayat transaksi            |
-| `/pengguna`        | Kelola pengguna              |
-| `/admin`           | Contoh halaman khusus admin  |
+| Path               | Halaman                        |
+| ------------------ | ------------------------------ |
+| `/dashboard`       | Dashboard pemilik              |
+| `/kasir`           | Kasir transaksi                |
+| `/katalog-pemilik` | Katalog internal               |
+| `/pesanan`         | Kelola pesanan masuk           |
+| `/stok`            | Pantau stok dari aplikasi stok |
+| `/sumber-stok`     | Tautan toko/barang & sinkron   |
+| `/riwayat`         | Riwayat transaksi              |
+| `/pengguna`        | Kelola pengguna                |
+| `/admin`           | Contoh halaman khusus admin    |
 
 **API**
 
-| Endpoint                                     | Fungsi                                 |
-| -------------------------------------------- | -------------------------------------- |
-| `/api/auth/*`                                | Handler Better Auth                    |
-| `/api/orders`                                | Buat & daftar pesanan                  |
-| `/api/orders/lookup`                         | Cari pesanan (kode + telepon)          |
-| `/api/orders/$id`                            | Detail/ubah status pesanan             |
-| `/api/orders/proof`, `/api/orders/$id/proof` | Unggah/hapus bukti bayar               |
-| `/api/notes`, `/api/admin/notes`             | Contoh CRUD notes dan permission admin |
+| Endpoint                                          | Fungsi                                 |
+| ------------------------------------------------- | -------------------------------------- |
+| `/api/auth/*`                                     | Handler Better Auth                    |
+| `/api/orders`                                     | Buat & daftar pesanan                  |
+| `/api/orders/lookup`                              | Cari pesanan (kode + telepon)          |
+| `/api/orders/$id`                                 | Detail/ubah status pesanan             |
+| `/api/orders/proof`, `/api/orders/$id/proof`      | Unggah/hapus bukti bayar               |
+| `/api/contact`                                    | Kirim pesan formulir kontak publik     |
+| `/api/sales`                                      | Catat penjualan kasir                  |
+| `/api/admin/users`, `/api/admin/users/$id/status` | Kelola akun dan status aktif           |
+| `/api/admin/inventory`                            | Tautan, sinkron, dan saran stok        |
+| `/api/notes`, `/api/admin/notes`                  | Contoh CRUD notes dan permission admin |
 
 ## Peran dan akses
 
 - Default akun baru: role `user` (tidak bisa mengakses data orang lain).
-- Pemilik: `npm run role:set -- email@anda.com admin`. Role `admin` membuka resource tambahan di `src/lib/permissions.ts` dan halaman `/admin`.
-- Sign-up tidak pernah bisa menetapkan role sendiri.
-- Target PRD berikutnya: pembatasan kasir per toko (owner melihat semua toko, kasir hanya tokonya). Saat ini pembatasan tersebut belum diterapkan di semua halaman.
+- Pemilik: `npm run role:set -- email@anda.com admin`. Role `admin` membuka resource tambahan di `src/lib/permissions.ts`, halaman `/admin`, `/pengguna`, dan `/sumber-stok`.
+- Sign-up tidak pernah bisa menetapkan role sendiri. Buat akun kasir lewat halaman Pengguna agar tokonya langsung ditetapkan.
+- Akses per toko diterapkan di server (`src/lib/store-access.server.ts`): pemilik melihat semua toko; kasir dengan toko terpilih hanya melihat data, pesanan, dan transaksi tokonya. Akun lama tanpa toko masih berperilaku seperti pemilik—tetapkan tokonya melalui halaman Pengguna.
 
 ## Pengujian dan kualitas
 

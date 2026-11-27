@@ -72,13 +72,17 @@ export default function Page() {
           </p>
           <h1 className="home-title">{companyProfile.tagline}</h1>
           <p className="home-lede">
-            Pupuk, bangunan, ATK, listrik, dan furniture dalam satu etalase. Temukan kebutuhan
-            toko Anda, lalu hubungi admin lewat satu pintu.
+            Pupuk, bangunan, ATK, listrik, dan furniture dalam satu etalase.
+            Temukan kebutuhan toko Anda, lalu hubungi admin lewat satu pintu.
           </p>
           <div className="home-actions">
             <a className="home-primary" href="/katalog">
               Jelajahi katalog
-              <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:arrow-right"
+                aria-hidden="true"
+                style={{ fontSize: "18px" }}
+              ></iconify-icon>
             </a>
             <a
               className="home-secondary"
@@ -89,7 +93,9 @@ export default function Page() {
               Hubungi admin
             </a>
           </div>
-          <p className="home-note">Katalog publik · Profil perusahaan · Kontak langsung</p>
+          <p className="home-note">
+            Katalog publik · Profil perusahaan · Kontak langsung
+          </p>
         </div>
 
         <div className="home-proof">
@@ -119,7 +125,12 @@ export default function Page() {
                 href="/katalog"
                 aria-label={"Lihat katalog " + store.name}
               >
-                <span aria-hidden="true" style={{ fontSize: "15px", lineHeight: 1 }}>↗</span>
+                <span
+                  aria-hidden="true"
+                  style={{ fontSize: "15px", lineHeight: 1 }}
+                >
+                  ↗
+                </span>
               </a>
             </div>
           ))}
@@ -128,7 +139,11 @@ export default function Page() {
             <span>Lima toko, satu admin</span>
             <a className="home-proof-foot-link" href="/profil-kontak">
               Lihat kontak
-              <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:arrow-right"
+                aria-hidden="true"
+                style={{ fontSize: "14px" }}
+              ></iconify-icon>
             </a>
           </div>
         </div>
@@ -138,11 +153,13 @@ export default function Page() {
         <div className="home-section-head">
           <div>
             <p className="home-kicker">Layanan</p>
-            <h2 className="home-section-title">Kebutuhan harian, dari lima toko.</h2>
+            <h2 className="home-section-title">
+              Kebutuhan harian, dari lima toko.
+            </h2>
           </div>
           <p className="home-section-body">
-            Setiap toko punya fokusnya sendiri. Pilih kategori yang Anda butuhkan, lalu lihat
-            barangnya di katalog.
+            Setiap toko punya fokusnya sendiri. Pilih kategori yang Anda
+            butuhkan, lalu lihat barangnya di katalog.
           </p>
         </div>
 
@@ -166,7 +183,11 @@ export default function Page() {
               </div>
               <a className="home-service-link" href="/katalog">
                 Lihat katalog
-                <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                <iconify-icon
+                  icon="lucide:arrow-right"
+                  aria-hidden="true"
+                  style={{ fontSize: "14px" }}
+                ></iconify-icon>
               </a>
             </div>
           ))}
@@ -177,18 +198,22 @@ export default function Page() {
         <div className="home-profile">
           <div className="home-profile-copy">
             <p className="home-kicker">Profil singkat</p>
-            <h2 className="home-profile-title">Satu pemilik, lima toko, satu standar layanan.</h2>
+            <h2 className="home-profile-title">
+              Satu pemilik, lima toko, satu standar layanan.
+            </h2>
+            <p className="home-profile-body">{companyProfile.description}</p>
             <p className="home-profile-body">
-              {companyProfile.description}
-            </p>
-            <p className="home-profile-body">
-              Berdiri sejak {companyProfile.founded}. Pelanggan dapat melihat layanan dan
-              katalog, sementara pemilik memantau penjualan, pembelian, dan stok dari satu
-              dashboard.
+              Berdiri sejak {companyProfile.founded}. Pelanggan dapat melihat
+              layanan dan katalog, sementara pemilik memantau penjualan,
+              pembelian, dan stok dari satu dashboard.
             </p>
             <a className="home-profile-link" href="/profil-kontak">
               Kenali Dewandra Grup
-              <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:arrow-right"
+                aria-hidden="true"
+                style={{ fontSize: "14px" }}
+              ></iconify-icon>
             </a>
           </div>
 
@@ -196,11 +221,16 @@ export default function Page() {
             {PROFILE_POINTS.map((point) => (
               <li className="home-point" key={point.title}>
                 <span className="home-point-icon" aria-hidden="true">
-                  <iconify-icon icon={point.icon} style={{ fontSize: "18px" }}></iconify-icon>
+                  <iconify-icon
+                    icon={point.icon}
+                    style={{ fontSize: "18px" }}
+                  ></iconify-icon>
                 </span>
                 <span className="home-point-copy">
                   <span className="home-point-title">{point.title}</span>
-                  <span className="home-point-description">{point.description}</span>
+                  <span className="home-point-description">
+                    {point.description}
+                  </span>
                 </span>
               </li>
             ))}
@@ -213,11 +243,16 @@ export default function Page() {
           <div className="home-cta-copy">
             <h2 className="home-cta-title">Butuh bantuan memilih barang?</h2>
             <p className="home-cta-body">
-              Hubungi admin Dewandra Grup untuk ketersediaan barang, harga, dan informasi toko.
-              Klik tombol WhatsApp untuk langsung terhubung, atau buka halaman Profil & kontak.
+              Hubungi admin Dewandra Grup untuk ketersediaan barang, harga, dan
+              informasi toko. Klik tombol WhatsApp untuk langsung terhubung,
+              atau buka halaman Profil & kontak.
             </p>
             <p className="home-cta-note">
-              <iconify-icon icon="lucide:clock" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:clock"
+                aria-hidden="true"
+                style={{ fontSize: "14px" }}
+              ></iconify-icon>
               Buka {companyProfile.openingHours} · {companyProfile.phoneDisplay}
             </p>
           </div>
@@ -229,7 +264,11 @@ export default function Page() {
               rel="noreferrer"
             >
               Hubungi admin
-              <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:arrow-right"
+                aria-hidden="true"
+                style={{ fontSize: "18px" }}
+              ></iconify-icon>
             </a>
             <a className="home-secondary" href="/katalog">
               Lihat katalog

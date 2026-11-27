@@ -45,18 +45,15 @@ const STATUS: Record<OrderStatus, OrderStatusMeta> = {
   },
 };
 
-export const ORDER_STATUS_OPTIONS = (
-  Object.keys(STATUS) as OrderStatus[]
-).map((value) => ({ value, label: STATUS[value].label }));
+export const ORDER_STATUS_OPTIONS = (Object.keys(STATUS) as OrderStatus[]).map(
+  (value) => ({ value, label: STATUS[value].label }),
+);
 
 export function getOrderStatus(status: string): OrderStatusMeta {
   return STATUS[status as OrderStatus] ?? STATUS.pending;
 }
 
-export function orderStatusDescription(
-  status: string,
-  paymentMethod?: string,
-) {
+export function orderStatusDescription(status: string, paymentMethod?: string) {
   if (paymentMethod === "cash") {
     if (status === "pending")
       return "Pesanan sudah dibuat. Bayar tunai saat mengambil pesanan atau saat barang diterima.";

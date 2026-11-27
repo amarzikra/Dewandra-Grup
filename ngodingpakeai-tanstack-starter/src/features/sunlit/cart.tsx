@@ -106,11 +106,7 @@ function commit(next: CartItem[]) {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const items = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot,
-  );
+  const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const value = useMemo<CartContextValue>(() => {
     function add(item: CartInput, qty = 1) {
@@ -159,10 +155,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     const count = items.reduce((sum, item) => sum + item.qty, 0);
-    const total = items.reduce(
-      (sum, item) => sum + item.price * item.qty,
-      0,
-    );
+    const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     return { items, count, total, add, setQty, remove, clear };
   }, [items]);
 
@@ -171,7 +164,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 export function useCart() {
   const context = useContext(CartContext);
-  if (!context)
-    throw new Error("useCart must be used inside a CartProvider.");
+  if (!context) throw new Error("useCart must be used inside a CartProvider.");
   return context;
 }

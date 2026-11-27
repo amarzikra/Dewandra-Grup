@@ -186,9 +186,7 @@ export default function LacakPesananPage({ initialCode = "" }) {
           {isCancelled ? (
             <div className="track-cancelled">
               Pesanan dibatalkan
-              {order.cancellationReason
-                ? `: ${order.cancellationReason}`
-                : "."}
+              {order.cancellationReason ? `: ${order.cancellationReason}` : "."}
             </div>
           ) : (
             <ol className="track-timeline">
@@ -212,9 +210,7 @@ export default function LacakPesananPage({ initialCode = "" }) {
                 {order.items.map((item) => (
                   <div className="track-item" key={item.productId}>
                     <div>
-                      <span className="track-item-store">
-                        {item.storeName}
-                      </span>
+                      <span className="track-item-store">{item.storeName}</span>
                       <strong className="track-item-name">
                         {item.productName}
                       </strong>
@@ -246,9 +242,7 @@ export default function LacakPesananPage({ initialCode = "" }) {
               </p>
               <p>
                 <span>Pembayaran</span>
-                <strong>
-                  {paymentMethodLabel(order.paymentMethod)}
-                </strong>
+                <strong>{paymentMethodLabel(order.paymentMethod)}</strong>
               </p>
               {order.customerAddress ? (
                 <p>

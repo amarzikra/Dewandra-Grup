@@ -92,7 +92,12 @@ export function SignUpForm() {
         Akun ini akan menjadi pemilik aplikasi dan dapat mengelola akses toko.
       </p>
 
-      <form className="masuk-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+      <form
+        className="masuk-form"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={pending}
+      >
         <div className="masuk-field">
           <label className="masuk-label" htmlFor="daftar-name">
             Nama
@@ -117,7 +122,11 @@ export function SignUpForm() {
           />
           {errors.name ? (
             <p className="masuk-error" id="daftar-name-error">
-              <TriangleAlert className="masuk-error-icon" size={14} aria-hidden="true" />
+              <TriangleAlert
+                className="masuk-error-icon"
+                size={14}
+                aria-hidden="true"
+              />
               {errors.name}
             </p>
           ) : null}
@@ -147,7 +156,11 @@ export function SignUpForm() {
           />
           {errors.email ? (
             <p className="masuk-error" id="daftar-email-error">
-              <TriangleAlert className="masuk-error-icon" size={14} aria-hidden="true" />
+              <TriangleAlert
+                className="masuk-error-icon"
+                size={14}
+                aria-hidden="true"
+              />
               {errors.email}
             </p>
           ) : null}
@@ -168,11 +181,18 @@ export function SignUpForm() {
               placeholder="Minimal 8 karakter"
               disabled={pending}
               aria-invalid={errors.password ? "true" : "false"}
-              aria-describedby={errors.password ? "daftar-password-error" : "daftar-password-hint"}
+              aria-describedby={
+                errors.password
+                  ? "daftar-password-error"
+                  : "daftar-password-hint"
+              }
               onChange={(event) => {
                 setPassword(event.target.value);
                 if (errors.password) {
-                  setErrors((previous) => ({ ...previous, password: undefined }));
+                  setErrors((previous) => ({
+                    ...previous,
+                    password: undefined,
+                  }));
                 }
               }}
             />
@@ -194,7 +214,11 @@ export function SignUpForm() {
           </div>
           {errors.password ? (
             <p className="masuk-error" id="daftar-password-error">
-              <TriangleAlert className="masuk-error-icon" size={14} aria-hidden="true" />
+              <TriangleAlert
+                className="masuk-error-icon"
+                size={14}
+                aria-hidden="true"
+              />
               {errors.password}
             </p>
           ) : (

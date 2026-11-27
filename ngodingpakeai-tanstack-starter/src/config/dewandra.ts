@@ -11,6 +11,7 @@ export const companyProfile = {
   openingHours: "07.50-17.00",
   mapsUrl:
     "https://www.google.com/maps/search/Dewi%20Fotocopy/@-2.066020965576172,102.22567749023438,17z?hl=en",
+  qrisImage: (import.meta.env.VITE_QRIS_IMAGE as string | undefined) || null,
   bankAccounts: [
     { label: "BRI", number: "027501076350509" },
     { label: "Mandiri", number: "1100010998042" },

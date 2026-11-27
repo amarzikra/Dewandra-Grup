@@ -28,6 +28,20 @@ async function signUp(client: APIRequestContext) {
     response = await client.post("/api/auth/sign-up/email", { headers, data });
   }
   expect(response.status()).toBe(200);
+  return data.email;
+}
+
+async function setRole(email: string, role: string) {
+  const pool = await testPool();
+  try {
+    const { rowCount } = await pool.query(
+      'UPDATE "user" SET role = $1 WHERE email = $2',
+      [role, email],
+    );
+    expect(rowCount).toBe(1);
+  } finally {
+    await pool.end();
+  }
 }
 
 async function testPool() {
@@ -142,7 +156,8 @@ test("pesanan online memotong dan mengembalikan stok tepat sekali", async ({
 }) => {
   const seed = await seedCatalog();
   await resetMock(request, seed);
-  await signUp(request);
+  const email = await signUp(request);
+  await setRole(email, "admin");
 
   const created = await request.post("/api/orders", {
     headers,
@@ -248,7 +263,8 @@ test("kasir mencatat penjualan dan memotong stok secara idempoten", async ({
 }) => {
   const seed = await seedCatalog();
   await resetMock(request, seed);
-  await signUp(request);
+  const email = await signUp(request);
+  await setRole(email, "admin");
 
   const requestId = randomUUID();
   const payload = {
@@ -302,4 +318,74 @@ test("kasir mencatat penjualan dan memotong stok secara idempoten", async ({
       seed.inventoryProductId
     ],
   ).toBe(19);
+});
+
+test("saran tautan barang bisa diterapkan sekaligus", async ({ request }) => {
+  const seed = await seedCatalog();
+  await resetMock(request, seed);
+  const email = await signUp(request);
+  await setRole(email, "admin");
+
+  const unlinked = await request.post("/api/admin/inventory", {
+    headers,
+    data: { action: "unlink-product", productId: seed.productId },
+  });
+  expect(unlinked.status()).toBe(200);
+
+  const linked = await request.post("/api/admin/inventory", {
+    headers,
+    data: { action: "link-suggested-products" },
+  });
+  expect(linked.status()).toBe(200);
+  expect((await linked.json()).data.linked).toBeGreaterThanOrEqual(1);
+
+  const overview = await request.get("/api/admin/inventory", { headers });
+  expect(overview.status()).toBe(200);
+  const products = (await overview.json()).data.products as {
+    productId: string;
+    link: unknown;
+  }[];
+  expect(
+    products.find((product) => product.productId === seed.productId)?.link,
+  ).not.toBeNull();
+});
+
+test("checkout menerima QRIS statis toko", async ({ request, page }) => {
+  const seed = await seedCatalog();
+  await resetMock(request, seed);
+  const created = await request.post("/api/orders", {
+    headers,
+    data: {
+      customerName: "Pelanggan QRIS",
+      customerPhone: "081234567890",
+      customerAddress: "",
+      notes: "Uji QRIS",
+      fulfillmentMethod: "pickup",
+      paymentMethod: "qris",
+      items: [{ productId: seed.productId, qty: 1 }],
+    },
+  });
+  expect(created.status()).toBe(201);
+
+  await page.addInitScript(
+    (item) => {
+      localStorage.setItem("dewandra-cart-v1", JSON.stringify([item]));
+    },
+    {
+      productId: seed.productId,
+      storeId: seed.storeId,
+      storeName: "Toko Uji",
+      storeCategory: "pupuk",
+      name: "Barang Uji",
+      unit: "pcs",
+      price: unitPrice,
+      stock: 20,
+      qty: 1,
+    },
+  );
+  await page.goto("/checkout");
+  const qris = page.locator('input[name="payment"][value="qris"]');
+  await expect(qris).toBeVisible();
+  await qris.check();
+  await expect(qris).toBeChecked();
 });

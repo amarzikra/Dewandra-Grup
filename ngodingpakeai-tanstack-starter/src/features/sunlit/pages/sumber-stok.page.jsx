@@ -324,18 +324,37 @@ export default function Page({ data }) {
         );
       setNotice(successMessage);
       await router.invalidate();
+      return payload?.data ?? null;
     } catch (mutationError) {
       setError(
         mutationError instanceof Error
           ? mutationError.message
           : "Perubahan tidak dapat disimpan.",
       );
+      return null;
     } finally {
       setPending(false);
     }
   }
 
   const canLink = data.api.ok && data.inventoryStores.length > 0;
+  const suggestions = data.products.filter(
+    (product) => !product.link && product.suggestedInventoryProductId,
+  );
+
+  async function linkSuggested() {
+    const result = await mutate(
+      { action: "link-suggested-products" },
+      "Memproses saran tautan...",
+    );
+    if (!result || typeof result.linked !== "number") return;
+    setNotice(
+      `${result.linked} barang berhasil ditautkan otomatis.` +
+        (result.failed.length > 0
+          ? ` ${result.failed.length} saran gagal dan perlu diperiksa manual.`
+          : ""),
+    );
+  }
 
   return (
     <div className="stok-root">
@@ -492,7 +511,24 @@ export default function Page({ data }) {
               berbeda.
             </p>
           </div>
-          <span className="stok-count">{filteredProducts.length} barang</span>
+          <div className="integration-actions">
+            {suggestions.length > 0 ? (
+              <button
+                type="button"
+                className="stok-primary"
+                disabled={pending || !canLink}
+                onClick={linkSuggested}
+              >
+                <iconify-icon
+                  icon="lucide:wand-sparkles"
+                  aria-hidden="true"
+                  style={{ fontSize: "16px" }}
+                ></iconify-icon>
+                Tautkan {suggestions.length} saran
+              </button>
+            ) : null}
+            <span className="stok-count">{filteredProducts.length} barang</span>
+          </div>
         </div>
 
         <div className="integration-toolbar">

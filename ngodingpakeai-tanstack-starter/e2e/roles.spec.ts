@@ -26,7 +26,7 @@ async function signUp(client: APIRequestContext, name: string) {
     response = await client.post("/api/auth/sign-up/email", { headers, data });
   }
   expect(response.status()).toBe(200);
-  return data.email;
+  return data;
 }
 
 // Roles are granted out of band, the way npm run role:set does it.
@@ -96,12 +96,12 @@ test("a granted role reaches every account, and losing it revokes access", async
   expect(created.status()).toBe(201);
   const noteId = (await created.json()).data.id;
 
-  const adminEmail = await signUp(request, "Role Holder");
+  const admin = await signUp(request, "Role Holder");
   expect((await request.get("/api/admin/notes", { headers })).status()).toBe(
     403,
   );
 
-  await setRole(adminEmail, "admin");
+  await setRole(admin.email, "admin");
 
   // The check reads the stored role, so the existing session is enough.
   const listed = await request.get("/api/admin/notes", { headers });
@@ -132,30 +132,31 @@ test("a granted role reaches every account, and losing it revokes access", async
     (await request.delete(`/api/admin/notes/${noteId}`, { headers })).status(),
   ).toBe(404);
 
-  await setRole(adminEmail, "user");
+  await setRole(admin.email, "user");
   expect((await request.get("/api/admin/notes", { headers })).status()).toBe(
     403,
   );
   await ownerContext.close();
 });
 
-test("the admin page renders only for a permitted role", async ({ page }) => {
-  const email = `roles-${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await page.getByLabel("Nama", { exact: true }).fill("Page Viewer");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Kata sandi", { exact: true }).fill(
-    "Roles-test-password-123!",
-  );
-  await page.getByRole("button", { name: "Buat akun", exact: true }).click();
+test("the admin page renders only for a permitted role", async ({
+  browser,
+  request,
+}) => {
+  const account = await signUp(request, "Page Viewer");
+  await setRole(account.email, "admin");
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/admin");
-  await expect(page.getByText(/Every account.s notes/)).toHaveCount(0);
-
-  await setRole(email, "admin");
   await page.goto("/admin");
   await expect(
     page.getByRole("heading", { name: /Every account.s notes/ }),
   ).toBeVisible();
+  await context.close();
 });

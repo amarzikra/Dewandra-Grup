@@ -64,6 +64,20 @@ The app uses a shared node-postgres pool with at most five connections per proce
 
 Use PostgreSQL backups or your provider's backup service and test restoration. Docker volumes are persistence, not backups. On hosted services, setup does not provision a database or purchase resources; supply an existing connection.
 
+## Backup dan pemulihan
+
+`npm run db:backup` membuat dump SQL di folder `backups/` (diabaikan git). Skrip memakai `pg_dump` dari `DATABASE_URL`; jika tidak ada, skrip memakai container PostgreSQL lokal dari `compose.dev.yaml`.
+
+```sh
+npm run db:backup
+# contoh: backups/dewandra-2026-11-24T02-00-00-000Z.sql
+npm run db:restore -- backups/dewandra-2026-11-24T02-00-00-000Z.sql --force
+```
+
+Dump dibuat dengan `--clean --if-exists`, sehingga pemulihan bisa dilakukan ke database yang sudah berisi skema yang sama. `db:restore` hanya berjalan dengan `--force` karena akan menimpa data. Jangan pernah menyimpan file backup atau `DATABASE_URL` di repository.
+
+Untuk lingkungan produksi, siapkan jadwal backup yang sesuai dengan kebutuhan Anda. Workflow `.github/workflows/backup.yml` menjalankan backup tiap hari pukul 02.00 UTC (dan bisa dijalankan manual lewat **Run workflow**) memakai secret `DATABASE_URL`, lalu menyimpan hasilnya sebagai artifact GitHub Actions selama 30 hari. Provider database yang memiliki backup otomatis tetap disarankan; artifact CI bukan pengganti cadangan di lokasi terpisah. Uji pemulihan secara berkala ke database sementara sebelum benar-benar membutuhkannya.
+
 Account emails are not verified by the base. Add an email provider for verification and password recovery when needed. Reassess shared auth rate limiting when scaling to multiple app instances.
 
 References: [Drizzle PostgreSQL](https://orm.drizzle.team/docs/get-started-postgresql), [node-postgres pooling](https://node-postgres.com/features/pooling), [Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle), [PostgreSQL Docker image](https://hub.docker.com/_/postgres).

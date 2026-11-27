@@ -79,7 +79,12 @@ export function SignInForm() {
         Gunakan akun pemilik atau kasir yang diberikan oleh admin.
       </p>
 
-      <form className="masuk-form" onSubmit={handleSubmit} noValidate aria-busy={pending}>
+      <form
+        className="masuk-form"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={pending}
+      >
         <div className="masuk-field">
           <label className="masuk-label" htmlFor="masuk-email">
             Email
@@ -104,7 +109,11 @@ export function SignInForm() {
           />
           {errors.email ? (
             <p className="masuk-error" id="masuk-email-error">
-              <TriangleAlert className="masuk-error-icon" size={14} aria-hidden="true" />
+              <TriangleAlert
+                className="masuk-error-icon"
+                size={14}
+                aria-hidden="true"
+              />
               {errors.email}
             </p>
           ) : null}
@@ -125,11 +134,16 @@ export function SignInForm() {
               placeholder="Masukkan kata sandi"
               disabled={pending}
               aria-invalid={errors.password ? "true" : "false"}
-              aria-describedby={errors.password ? "masuk-password-error" : undefined}
+              aria-describedby={
+                errors.password ? "masuk-password-error" : undefined
+              }
               onChange={(event) => {
                 setPassword(event.target.value);
                 if (errors.password) {
-                  setErrors((previous) => ({ ...previous, password: undefined }));
+                  setErrors((previous) => ({
+                    ...previous,
+                    password: undefined,
+                  }));
                 }
               }}
             />
@@ -151,7 +165,11 @@ export function SignInForm() {
           </div>
           {errors.password ? (
             <p className="masuk-error" id="masuk-password-error">
-              <TriangleAlert className="masuk-error-icon" size={14} aria-hidden="true" />
+              <TriangleAlert
+                className="masuk-error-icon"
+                size={14}
+                aria-hidden="true"
+              />
               {errors.password}
             </p>
           ) : null}

@@ -1,7 +1,6 @@
 import { ZodError } from "zod";
 import { auth } from "@/lib/auth.server";
 import { ApiError } from "@/lib/api-error";
-import { authBypassEnabled, demoSession } from "@/lib/dev-session";
 import { env } from "@/lib/env.server";
 import type { Permissions } from "@/lib/permissions";
 
@@ -73,10 +72,7 @@ async function readSession(request: Request): Promise<Session | null> {
     headers: request.headers,
     query: { disableCookieCache: true },
   });
-  if (session) return session;
-  // Preview mode: the dev-only flag lets protected pages work without sign-in.
-  // A production build sets import.meta.env.DEV to false, so this is never used.
-  return authBypassEnabled ? demoSession : null;
+  return session;
 }
 
 export function withApiSession(

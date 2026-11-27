@@ -2,11 +2,36 @@ import { useRef, useState } from "react";
 import { companyProfile, storeLogos } from "@/config/dewandra";
 
 const STORES = [
-  { id: "pupuk", name: "Rezeki Tani", category: "Pupuk & pertanian", icon: "lucide:sprout" },
-  { id: "bangunan", name: "Central Jaya Bangunan", category: "Material bangunan", icon: "lucide:hammer" },
-  { id: "atk", name: "Dewi Foto Copy", category: "Alat tulis kantor", icon: "lucide:pencil" },
-  { id: "listrik", name: "Gemilang Elektronik", category: "Peralatan listrik", icon: "lucide:plug" },
-  { id: "furniture", name: "Kasandra Furniture", category: "Mebel & interior", icon: "lucide:sofa" },
+  {
+    id: "pupuk",
+    name: "Rezeki Tani",
+    category: "Pupuk & pertanian",
+    icon: "lucide:sprout",
+  },
+  {
+    id: "bangunan",
+    name: "Central Jaya Bangunan",
+    category: "Material bangunan",
+    icon: "lucide:hammer",
+  },
+  {
+    id: "atk",
+    name: "Dewi Foto Copy",
+    category: "Alat tulis kantor",
+    icon: "lucide:pencil",
+  },
+  {
+    id: "listrik",
+    name: "Gemilang Elektronik",
+    category: "Peralatan listrik",
+    icon: "lucide:plug",
+  },
+  {
+    id: "furniture",
+    name: "Kasandra Furniture",
+    category: "Mebel & interior",
+    icon: "lucide:sofa",
+  },
 ];
 
 const FACTS = [
@@ -20,9 +45,16 @@ function isValidEmail(value) {
 }
 
 export default function Page() {
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    message: "",
+  });
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const nameRef = useRef(null);
   const emailRef = useRef(null);
   const messageRef = useRef(null);
@@ -30,6 +62,7 @@ export default function Page() {
 
   function updateField(field, value) {
     setForm((previous) => ({ ...previous, [field]: value }));
+    if (submitError) setSubmitError("");
     if (errors[field]) {
       setErrors((previous) => {
         const next = { ...previous };
@@ -44,11 +77,14 @@ export default function Page() {
       nameRef.current.focus({ preventScroll: true });
     }
     if (formSectionRef.current) {
-      formSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      formSectionRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = {};
     if (!form.name.trim()) {
@@ -75,13 +111,42 @@ export default function Page() {
       return;
     }
 
-    setSubmitted(true);
-    setForm({ name: "", email: "", phone: "", message: "" });
+    setSending(true);
+    setSubmitError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          message: form.message.trim(),
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          body?.error?.message || "Pesan gagal dikirim. Coba lagi nanti.",
+        );
+      }
+      setSubmitted(true);
+      setForm({ name: "", email: "", phone: "", message: "" });
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Pesan gagal dikirim. Coba lagi nanti.",
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   function resetForm() {
     setSubmitted(false);
     setErrors({});
+    setSubmitError("");
     window.setTimeout(() => {
       if (nameRef.current) {
         nameRef.current.focus();
@@ -97,13 +162,19 @@ export default function Page() {
         <div className="profile-header-copy">
           <p className="profile-kicker">Profil & kontak</p>
           <h1 className="profile-title">Kenal Dewandra Grup.</h1>
-          <p className="profile-lede">
-            {companyProfile.tagline}
-          </p>
+          <p className="profile-lede">{companyProfile.tagline}</p>
           <div className="profile-actions">
-            <button type="button" className="profile-primary" onClick={goToForm}>
+            <button
+              type="button"
+              className="profile-primary"
+              onClick={goToForm}
+            >
               Tulis pesan
-              <iconify-icon icon="lucide:arrow-down" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:arrow-down"
+                aria-hidden="true"
+                style={{ fontSize: "18px" }}
+              ></iconify-icon>
             </button>
             <a className="profile-secondary" href="/katalog">
               Lihat katalog
@@ -111,7 +182,11 @@ export default function Page() {
           </div>
         </div>
         <span className="profile-hero-chip">
-          <iconify-icon icon="lucide:store" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+          <iconify-icon
+            icon="lucide:store"
+            aria-hidden="true"
+            style={{ fontSize: "14px" }}
+          ></iconify-icon>
           5 toko · 1 grup
         </span>
       </header>
@@ -120,13 +195,13 @@ export default function Page() {
         <div className="profile-story-grid">
           <div className="profile-story-copy">
             <p className="profile-kicker">Tentang kami</p>
-            <h2 className="profile-section-title">Satu pemilik, lima toko, satu standar layanan.</h2>
+            <h2 className="profile-section-title">
+              Satu pemilik, lima toko, satu standar layanan.
+            </h2>
+            <p className="profile-story-body">{companyProfile.description}</p>
             <p className="profile-story-body">
-              {companyProfile.description}
-            </p>
-            <p className="profile-story-body">
-              Pelanggan dapat melihat layanan dan katalog; pemilik memantau penjualan,
-              pembelian, dan stok dari satu dashboard.
+              Pelanggan dapat melihat layanan dan katalog; pemilik memantau
+              penjualan, pembelian, dan stok dari satu dashboard.
             </p>
             <p className="profile-legal-note">
               Berdiri sejak {companyProfile.founded}.
@@ -151,7 +226,8 @@ export default function Page() {
             <h2 className="profile-section-title">Lima toko, lima layanan.</h2>
           </div>
           <p className="profile-section-body">
-            Setiap toko melayani kebutuhan yang berbeda. Lihat barang dan status stok di katalog.
+            Setiap toko melayani kebutuhan yang berbeda. Lihat barang dan status
+            stok di katalog.
           </p>
         </div>
 
@@ -167,15 +243,19 @@ export default function Page() {
                   decoding="async"
                 />
               </span>
-                <span className="profile-store-copy">
-                  <span className="profile-store-name">{store.name}</span>
-                  <span className="profile-store-category">
-                    {store.category} · Buka {companyProfile.openingHours}
-                  </span>
+              <span className="profile-store-copy">
+                <span className="profile-store-name">{store.name}</span>
+                <span className="profile-store-category">
+                  {store.category} · Buka {companyProfile.openingHours}
                 </span>
+              </span>
               <a className="profile-store-link" href="/katalog">
                 Lihat katalog
-                <iconify-icon icon="lucide:arrow-right" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                <iconify-icon
+                  icon="lucide:arrow-right"
+                  aria-hidden="true"
+                  style={{ fontSize: "14px" }}
+                ></iconify-icon>
               </a>
             </div>
           ))}
@@ -197,12 +277,16 @@ export default function Page() {
         <div className="profile-location-panel">
           <div className="profile-location-copy">
             <h3 className="profile-location-title">
-              <iconify-icon icon="lucide:map-pin" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:map-pin"
+                aria-hidden="true"
+                style={{ fontSize: "18px" }}
+              ></iconify-icon>
               Lima toko Dewandra Grup
             </h3>
             <p className="profile-location-body">
-              Buka lokasi Dewi Foto Copy lewat Google Maps. Untuk toko lain, hubungi admin
-              lewat WhatsApp atau formulir kontak.
+              Buka lokasi Dewi Foto Copy lewat Google Maps. Untuk toko lain,
+              hubungi admin lewat WhatsApp atau formulir kontak.
             </p>
             <a
               className="profile-secondary"
@@ -211,13 +295,21 @@ export default function Page() {
               rel="noreferrer"
             >
               Buka Google Maps
-              <iconify-icon icon="lucide:map-pin" aria-hidden="true" style={{ fontSize: "16px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:map-pin"
+                aria-hidden="true"
+                style={{ fontSize: "16px" }}
+              ></iconify-icon>
             </a>
           </div>
           <ul className="profile-location-list">
             {STORES.map((store) => (
               <li className="profile-location-chip" key={store.id}>
-                <iconify-icon icon={store.icon} aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                <iconify-icon
+                  icon={store.icon}
+                  aria-hidden="true"
+                  style={{ fontSize: "14px" }}
+                ></iconify-icon>
                 {store.name}
               </li>
             ))}
@@ -232,8 +324,8 @@ export default function Page() {
             <h2 className="profile-section-title">Kirim pesan.</h2>
           </div>
           <p className="profile-section-body">
-            Sertakan nama barang dan toko jika menanyakan ketersediaan. Admin akan membantu
-            pertanyaan umum dan informasi toko.
+            Sertakan nama barang dan toko jika menanyakan ketersediaan. Admin
+            akan membantu pertanyaan umum dan informasi toko.
           </p>
         </div>
 
@@ -249,15 +341,24 @@ export default function Page() {
                 <iconify-icon
                   icon="lucide:circle-check"
                   aria-hidden="true"
-                  style={{ flex: "0 0 auto", fontSize: "24px", color: "var(--color-positive)" }}
+                  style={{
+                    flex: "0 0 auto",
+                    fontSize: "24px",
+                    color: "var(--color-positive)",
+                  }}
                 ></iconify-icon>
                 <div className="profile-success-copy">
-                  <h4 className="profile-success-title">Pesan siap dikirim</h4>
+                  <h4 className="profile-success-title">Pesan terkirim</h4>
                   <p className="profile-success-body">
-                    Prototype: pesan belum dikirim ke server. Hubungi admin via WhatsApp untuk
-                    respons nyata.
+                    Pesan Anda tersimpan di sistem Dewandra Grup. Admin akan
+                    menghubungi Anda lewat email atau telepon. Untuk respons
+                    cepat, chat via WhatsApp.
                   </p>
-                  <button type="button" className="profile-success-reset" onClick={resetForm}>
+                  <button
+                    type="button"
+                    className="profile-success-reset"
+                    onClick={resetForm}
+                  >
                     Tulis pesan lain
                   </button>
                 </div>
@@ -276,12 +377,20 @@ export default function Page() {
                     autoComplete="name"
                     value={form.name}
                     aria-invalid={errors.name ? "true" : "false"}
-                    aria-describedby={errors.name ? "contact-name-error" : undefined}
-                    onChange={(event) => updateField("name", event.target.value)}
+                    aria-describedby={
+                      errors.name ? "contact-name-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("name", event.target.value)
+                    }
                   />
                   {errors.name ? (
                     <p className="profile-error" id="contact-name-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.name}
                     </p>
                   ) : null}
@@ -299,12 +408,20 @@ export default function Page() {
                     autoComplete="email"
                     value={form.email}
                     aria-invalid={errors.email ? "true" : "false"}
-                    aria-describedby={errors.email ? "contact-email-error" : undefined}
-                    onChange={(event) => updateField("email", event.target.value)}
+                    aria-describedby={
+                      errors.email ? "contact-email-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("email", event.target.value)
+                    }
                   />
                   {errors.email ? (
                     <p className="profile-error" id="contact-email-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.email}
                     </p>
                   ) : null}
@@ -312,7 +429,10 @@ export default function Page() {
 
                 <div className="profile-field">
                   <label className="profile-label" htmlFor="contact-phone">
-                    Telepon <span style={{ fontWeight: "var(--weight-regular)" }}>(opsional)</span>
+                    Telepon{" "}
+                    <span style={{ fontWeight: "var(--weight-regular)" }}>
+                      (opsional)
+                    </span>
                   </label>
                   <input
                     id="contact-phone"
@@ -321,7 +441,9 @@ export default function Page() {
                     inputMode="tel"
                     autoComplete="tel"
                     value={form.phone}
-                    onChange={(event) => updateField("phone", event.target.value)}
+                    onChange={(event) =>
+                      updateField("phone", event.target.value)
+                    }
                   />
                 </div>
 
@@ -335,29 +457,63 @@ export default function Page() {
                     className="profile-textarea"
                     value={form.message}
                     aria-invalid={errors.message ? "true" : "false"}
-                    aria-describedby={errors.message ? "contact-message-error" : undefined}
-                    onChange={(event) => updateField("message", event.target.value)}
+                    aria-describedby={
+                      errors.message ? "contact-message-error" : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("message", event.target.value)
+                    }
                   ></textarea>
                   {errors.message ? (
                     <p className="profile-error" id="contact-message-error">
-                      <iconify-icon icon="lucide:triangle-alert" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                      <iconify-icon
+                        icon="lucide:triangle-alert"
+                        aria-hidden="true"
+                        style={{ fontSize: "14px" }}
+                      ></iconify-icon>
                       {errors.message}
                     </p>
                   ) : null}
                 </div>
 
-                <p className="profile-form-status" role="status" aria-live="polite">
+                <p
+                  className="profile-form-status"
+                  role="status"
+                  aria-live="polite"
+                >
                   {errorCount > 0
                     ? "Periksa " + errorCount + " kolom yang perlu diperbaiki."
                     : ""}
                 </p>
+                {submitError ? (
+                  <p
+                    className="profile-error"
+                    id="contact-submit-error"
+                    role="alert"
+                  >
+                    <iconify-icon
+                      icon="lucide:triangle-alert"
+                      aria-hidden="true"
+                      style={{ fontSize: "14px" }}
+                    ></iconify-icon>
+                    {submitError}
+                  </p>
+                ) : null}
 
-                <button type="submit" className="profile-submit">
-                  Kirim pesan
-                  <iconify-icon icon="lucide:send" aria-hidden="true" style={{ fontSize: "16px" }}></iconify-icon>
+                <button
+                  type="submit"
+                  className="profile-submit"
+                  disabled={sending}
+                >
+                  {sending ? "Mengirim..." : "Kirim pesan"}
+                  <iconify-icon
+                    icon="lucide:send"
+                    aria-hidden="true"
+                    style={{ fontSize: "16px" }}
+                  ></iconify-icon>
                 </button>
                 <p className="profile-form-note">
-                  Prototype: pesan tidak dikirim ke server dan tidak disimpan.
+                  Pesan disimpan di sistem dan dibaca oleh admin Dewandra Grup.
                 </p>
               </form>
             )}
@@ -366,7 +522,8 @@ export default function Page() {
           <aside className="profile-direct-panel">
             <h3 className="profile-panel-title">Hubungi langsung</h3>
             <p className="profile-panel-body">
-              Tanya stok, harga, atau lokasi toko. Admin akan membantu pertanyaan Anda.
+              Tanya stok, harga, atau lokasi toko. Admin akan membantu
+              pertanyaan Anda.
             </p>
             <a
               className="profile-whatsapp"
@@ -374,7 +531,11 @@ export default function Page() {
               target="_blank"
               rel="noreferrer"
             >
-              <iconify-icon icon="lucide:message-circle" aria-hidden="true" style={{ fontSize: "18px" }}></iconify-icon>
+              <iconify-icon
+                icon="lucide:message-circle"
+                aria-hidden="true"
+                style={{ fontSize: "18px" }}
+              ></iconify-icon>
               Chat via WhatsApp
             </a>
             <p className="profile-whatsapp-note">
@@ -385,15 +546,27 @@ export default function Page() {
               <p className="profile-panel-title">Yang bisa ditanyakan</p>
               <ul className="profile-direct-list">
                 <li className="profile-direct-item">
-                  <iconify-icon icon="lucide:package" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                  <iconify-icon
+                    icon="lucide:package"
+                    aria-hidden="true"
+                    style={{ fontSize: "14px" }}
+                  ></iconify-icon>
                   Ketersediaan barang dan status stok
                 </li>
                 <li className="profile-direct-item">
-                  <iconify-icon icon="lucide:tag" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                  <iconify-icon
+                    icon="lucide:tag"
+                    aria-hidden="true"
+                    style={{ fontSize: "14px" }}
+                  ></iconify-icon>
                   Harga dan satuan barang
                 </li>
                 <li className="profile-direct-item">
-                  <iconify-icon icon="lucide:map-pin" aria-hidden="true" style={{ fontSize: "14px" }}></iconify-icon>
+                  <iconify-icon
+                    icon="lucide:map-pin"
+                    aria-hidden="true"
+                    style={{ fontSize: "14px" }}
+                  ></iconify-icon>
                   Lokasi dan jam buka toko
                 </li>
               </ul>
@@ -401,12 +574,6 @@ export default function Page() {
           </aside>
         </div>
       </section>
-
-      <p className="profile-sample-note">
-        <iconify-icon icon="lucide:info" aria-hidden="true" style={{ flex: "0 0 auto", fontSize: "14px" }}></iconify-icon>
-        Halaman profil dan kontak sudah memakai data perusahaan. Formulir kontak belum
-        terhubung ke database, dan data produk, transaksi, serta pengguna masih contoh.
-      </p>
     </div>
   );
 }

@@ -27,9 +27,7 @@ export const sales = pgTable(
     orderId: uuid("order_id").references(() => orders.id, {
       onDelete: "set null",
     }),
-    invoiceNumber: varchar("invoice_number", { length: 60 })
-      .notNull()
-      .unique(),
+    invoiceNumber: varchar("invoice_number", { length: 60 }).notNull().unique(),
     totalAmount: numeric("total_amount", { precision: 14, scale: 2 }).notNull(),
     paymentMethod: paymentMethodEnum("payment_method").notNull(),
     amountPaid: numeric("amount_paid", { precision: 14, scale: 2 }).notNull(),

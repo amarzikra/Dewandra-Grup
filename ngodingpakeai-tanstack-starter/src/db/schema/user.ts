@@ -10,7 +10,9 @@ export const user = pgTable("user", {
   // Better Auth admin plugin. `role` holds one name, or several separated by
   // commas. Signup cannot set it; see src/lib/permissions.ts for the roles.
   role: text("role"),
-  storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+  storeId: uuid("store_id").references(() => stores.id, {
+    onDelete: "set null",
+  }),
   isActive: boolean("is_active").default(true).notNull(),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   banned: boolean("banned").default(false),

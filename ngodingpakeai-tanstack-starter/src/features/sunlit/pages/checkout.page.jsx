@@ -169,7 +169,11 @@ export default function CheckoutPage() {
             onUploaded={() => {
               setResult((previous) =>
                 previous
-                  ? { ...previous, status: "awaiting_confirmation", hasProof: true }
+                  ? {
+                      ...previous,
+                      status: "awaiting_confirmation",
+                      hasProof: true,
+                    }
                   : previous,
               );
             }}
@@ -200,7 +204,6 @@ export default function CheckoutPage() {
       </div>
     );
   }
-
 
   if (items.length === 0) {
     return (
@@ -392,6 +395,22 @@ export default function CheckoutPage() {
               </label>
               <label
                 className="checkout-choice"
+                data-selected={form.payment === "qris"}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value="qris"
+                  checked={form.payment === "qris"}
+                  onChange={() => update("payment", "qris")}
+                />
+                <span>
+                  <strong>QRIS</strong>
+                  <small>Scan QRIS statis toko, lalu unggah bukti bayar.</small>
+                </span>
+              </label>
+              <label
+                className="checkout-choice"
                 data-selected={form.payment === "cash"}
               >
                 <input
@@ -403,7 +422,9 @@ export default function CheckoutPage() {
                 />
                 <span>
                   <strong>Tunai</strong>
-                  <small>Bayar saat ambil di toko atau saat barang diterima.</small>
+                  <small>
+                    Bayar saat ambil di toko atau saat barang diterima.
+                  </small>
                 </span>
               </label>
             </div>
@@ -440,8 +461,8 @@ export default function CheckoutPage() {
               : `Buat pesanan · ${formatPrice(total)}`}
           </button>
           <p className="checkout-note">
-            Dengan membuat pesanan, kamu setuju admin menghubungi nomor
-            WhatsApp di atas untuk konfirmasi pembayaran dan pengiriman.
+            Dengan membuat pesanan, kamu setuju admin menghubungi nomor WhatsApp
+            di atas untuk konfirmasi pembayaran dan pengiriman.
           </p>
         </form>
 

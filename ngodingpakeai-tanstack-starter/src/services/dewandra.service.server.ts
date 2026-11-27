@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/index.server";
 import {
   contactMessages,
@@ -11,6 +11,7 @@ import {
 import { toProductUnits } from "@/lib/inventory-rules";
 import type { CreateContactInput } from "@/validators/dewandra";
 import { getInventorySnapshot } from "@/services/inventory.service.server";
+import type { StoreScope } from "@/lib/store-access.server";
 
 const CATEGORY_LABELS: Record<string, string> = {
   pupuk: "Pupuk & pertanian",
@@ -48,7 +49,7 @@ function buildMonths() {
   });
 }
 
-export async function getCatalogData() {
+export async function getCatalogData(scope: StoreScope | null = null) {
   const storeRows = await db
     .select({
       id: stores.id,
@@ -57,7 +58,12 @@ export async function getCatalogData() {
       category: stores.category,
     })
     .from(stores)
-    .where(eq(stores.isActive, true))
+    .where(
+      and(
+        eq(stores.isActive, true),
+        scope?.storeIds ? inArray(stores.id, scope.storeIds) : undefined,
+      ),
+    )
     .orderBy(asc(stores.name));
   const productRows = await db
     .select({
@@ -74,12 +80,18 @@ export async function getCatalogData() {
       stock: products.stockCurrent,
       minStock: products.stockMin,
       description: products.description,
+      imageUrl: products.imageUrl,
     })
     .from(products)
     .innerJoin(stores, eq(products.storeId, stores.id))
-    .where(eq(products.isActive, true))
+    .where(
+      and(
+        eq(products.isActive, true),
+        scope?.storeIds ? inArray(products.storeId, scope.storeIds) : undefined,
+      ),
+    )
     .orderBy(asc(stores.name), asc(products.name));
-  const inventory = await getInventorySnapshot();
+  const inventory = await getInventorySnapshot(scope);
 
   return {
     stores: storeRows.map((store) => ({
@@ -116,7 +128,7 @@ export async function getCatalogData() {
   };
 }
 
-export async function getStockData() {
+export async function getStockData(scope: StoreScope | null = null) {
   const [storeRows, productRows, purchaseRows, supplierRows, inventory] =
     await Promise.all([
       db
@@ -127,7 +139,12 @@ export async function getStockData() {
           category: stores.category,
         })
         .from(stores)
-        .where(eq(stores.isActive, true))
+        .where(
+          and(
+            eq(stores.isActive, true),
+            scope?.storeIds ? inArray(stores.id, scope.storeIds) : undefined,
+          ),
+        )
         .orderBy(asc(stores.name)),
       db
         .select({
@@ -146,7 +163,14 @@ export async function getStockData() {
         })
         .from(products)
         .innerJoin(stores, eq(products.storeId, stores.id))
-        .where(eq(products.isActive, true))
+        .where(
+          and(
+            eq(products.isActive, true),
+            scope?.storeIds
+              ? inArray(products.storeId, scope.storeIds)
+              : undefined,
+          ),
+        )
         .orderBy(asc(stores.name), asc(products.name)),
       db
         .select({
@@ -164,6 +188,11 @@ export async function getStockData() {
         .from(purchases)
         .innerJoin(stores, eq(purchases.storeId, stores.id))
         .innerJoin(suppliers, eq(purchases.supplierId, suppliers.id))
+        .where(
+          scope?.storeIds
+            ? inArray(purchases.storeId, scope.storeIds)
+            : undefined,
+        )
         .orderBy(desc(purchases.purchaseDate))
         .limit(50),
       db
@@ -179,8 +208,13 @@ export async function getStockData() {
         })
         .from(suppliers)
         .innerJoin(stores, eq(suppliers.storeId, stores.id))
+        .where(
+          scope?.storeIds
+            ? inArray(suppliers.storeId, scope.storeIds)
+            : undefined,
+        )
         .orderBy(asc(stores.name), asc(suppliers.name)),
-      getInventorySnapshot(),
+      getInventorySnapshot(scope),
     ]);
 
   return {
@@ -219,14 +253,44 @@ export async function getStockData() {
   };
 }
 
-export async function getDashboardData() {
+export async function getDashboardData(scope: StoreScope | null = null) {
   const [storeRows, productRows, saleRows, purchaseRows, stockSnapshot] =
     await Promise.all([
-      db.select().from(stores).where(eq(stores.isActive, true)),
-      db.select().from(products).where(eq(products.isActive, true)),
-      db.select().from(sales),
-      db.select().from(purchases),
-      getInventorySnapshot(),
+      db
+        .select()
+        .from(stores)
+        .where(
+          and(
+            eq(stores.isActive, true),
+            scope?.storeIds ? inArray(stores.id, scope.storeIds) : undefined,
+          ),
+        ),
+      db
+        .select()
+        .from(products)
+        .where(
+          and(
+            eq(products.isActive, true),
+            scope?.storeIds
+              ? inArray(products.storeId, scope.storeIds)
+              : undefined,
+          ),
+        ),
+      db
+        .select()
+        .from(sales)
+        .where(
+          scope?.storeIds ? inArray(sales.storeId, scope.storeIds) : undefined,
+        ),
+      db
+        .select()
+        .from(purchases)
+        .where(
+          scope?.storeIds
+            ? inArray(purchases.storeId, scope.storeIds)
+            : undefined,
+        ),
+      getInventorySnapshot(scope),
     ]);
 
   const months = buildMonths();

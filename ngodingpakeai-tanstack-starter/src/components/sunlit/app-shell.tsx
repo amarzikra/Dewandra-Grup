@@ -179,9 +179,7 @@ export function AppShell({ children, title, user }: AppShellProps) {
             <Link
               className="app-shell-nav-link"
               to="/sumber-stok"
-              aria-current={
-                activeKey === "sumber-stok" ? "page" : undefined
-              }
+              aria-current={activeKey === "sumber-stok" ? "page" : undefined}
             >
               <Boxes
                 className="app-shell-nav-icon"
