@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { storeLogos } from "@/config/dewandra";
 import { filterRiwayat } from "@/lib/riwayat";
+import ReceiptPrint from "@/features/sunlit/receipt-print.jsx";
+import { paymentMethodLabel } from "@/features/sunlit/format";
 
 const TYPE_OPTIONS = [
   { value: "all", label: "Semua" },
@@ -451,9 +453,7 @@ export default function Page({ data }) {
               <dt>{selected.type === "sale" ? "Kasir" : "Pemasok"}</dt>
               <dd>{selected.party}</dd>
               <dt>Metode bayar</dt>
-              <dd>
-                {selected.paymentMethod === "cash" ? "Tunai" : "Transfer"}
-              </dd>
+              <dd>{paymentMethodLabel(selected.paymentMethod)}</dd>
               <dt>Status</dt>
               <dd>{selectedStatus.label}</dd>
             </dl>
@@ -474,11 +474,41 @@ export default function Page({ data }) {
               ))}
             </div>
 
+            {selected.discount > 0 ? (
+              <div className="riwayat-dialog-summary">
+                <div className="riwayat-dialog-summary-row">
+                  <span>Subtotal</span>
+                  <strong>
+                    {formatPrice(selected.total + selected.discount)}
+                  </strong>
+                </div>
+                <div className="riwayat-dialog-summary-row">
+                  <span>Diskon</span>
+                  <strong>-{formatPrice(selected.discount)}</strong>
+                </div>
+              </div>
+            ) : null}
+
             <div className="riwayat-dialog-total">
               <span className="riwayat-dialog-total-label">Total</span>
               <span className="riwayat-dialog-total-value">
                 {formatPrice(selected.total)}
               </span>
+            </div>
+
+            <div className="riwayat-dialog-actions">
+              <button
+                type="button"
+                className="riwayat-print"
+                onClick={() => window.print()}
+              >
+                <iconify-icon
+                  icon="lucide:printer"
+                  aria-hidden="true"
+                  style={{ fontSize: "15px" }}
+                ></iconify-icon>
+                {selected.type === "sale" ? "Cetak struk" : "Cetak bukti"}
+              </button>
             </div>
 
             <h3 className="riwayat-stock-heading">Jejak perubahan stok</h3>
@@ -509,6 +539,32 @@ export default function Page({ data }) {
           </div>
         ) : null}
       </dialog>
+      <ReceiptPrint
+        data={
+          selected
+            ? {
+                title:
+                  selected.type === "sale"
+                    ? "Struk Penjualan"
+                    : "Bukti Pembelian",
+                invoice: selected.invoice,
+                dateLabel: selected.dateLabel,
+                store: selected.store,
+                partyLabel: selected.type === "sale" ? "Kasir" : "Pemasok",
+                party: selected.party,
+                paymentMethod: selected.paymentMethod,
+                items: selected.items,
+                subtotal: selected.total + selected.discount,
+                discount: selected.discount,
+                total: selected.total,
+                note:
+                  selected.status === "cancelled"
+                    ? "Transaksi dibatalkan. Stok tidak berubah."
+                    : undefined,
+              }
+            : null
+        }
+      />
     </div>
   );
 }

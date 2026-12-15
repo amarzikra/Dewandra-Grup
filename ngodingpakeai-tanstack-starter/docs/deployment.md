@@ -12,6 +12,8 @@ BETTER_AUTH_SECRET=your-random-secret-at-least-32-characters
 BETTER_AUTH_URL=https://your-app.example
 # Optional direct connection when the runtime URL uses a pooler:
 MIGRATION_DATABASE_URL=postgresql://user:password@direct-host:5432/app
+# Persistent directory for product photos uploaded at runtime
+UPLOAD_DIR=/var/lib/dewandra/uploads
 ```
 
 Keep provider-required TLS settings. Do not disable certificate verification. The example credentials are placeholders, not defaults.
@@ -24,6 +26,12 @@ npm start
 ```
 
 Apply migrations once per release. `MIGRATION_DATABASE_URL` takes precedence only for migration/Drizzle tooling; the app uses `DATABASE_URL`. Use a role with schema permissions for migrations and the permissions needed by your application at runtime. Auth migrations contain `public` tables and a Drizzle migration-history schema.
+
+### Foto produk dan kamera kasir
+
+Foto yang diunggah saat aplikasi berjalan ditulis ke `UPLOAD_DIR/products` bila variabel ini di-set, otherwise ke `public/products`. On a VPS, point `UPLOAD_DIR` to a persistent volume and serve that directory across releases; a fresh build otherwise loses runtime uploads. URLs remain `/products/<name>` and are served by the app route when no built asset matches. Existing photos bundled at build time keep working.
+
+Kamera kasir memerlukan origin HTTPS (atau `localhost`). `http://192.168.x.x` tidak membuka kamera. Set `BETTER_AUTH_URL` ke origin publik yang sama dengan alamat yang dipakai browser, including the port, then restart the app. For a quick phone test without a domain, a tunnel such as `cloudflared tunnel --url http://localhost:3000` works if `BETTER_AUTH_URL` is set to that tunnel origin; prefer a proper TLS reverse proxy on the VPS for ongoing use.
 
 ## Docker image
 
@@ -81,3 +89,22 @@ Untuk lingkungan produksi, siapkan jadwal backup yang sesuai dengan kebutuhan An
 Account emails are not verified by the base. Add an email provider for verification and password recovery when needed. Reassess shared auth rate limiting when scaling to multiple app instances.
 
 References: [Drizzle PostgreSQL](https://orm.drizzle.team/docs/get-started-postgresql), [node-postgres pooling](https://node-postgres.com/features/pooling), [Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle), [PostgreSQL Docker image](https://hub.docker.com/_/postgres).
+
+## Uji lewat ponsel di Windows
+
+Gunakan PowerShell 7.4 atau lebih baru dengan Node.js dan Docker Desktop aktif. Aplikasi dan database lokal harus sudah siap. Jalankan perintah dari folder aplikasi.
+
+~~~powershell
+npm run db:up
+.\scripts\phone-preview.ps1
+~~~
+
+Skrip menjalankan hasil build di loopback, memeriksa katalog, lalu menampilkan URL HTTPS sementara dari Cloudflare. Saat pertama dijalankan skrip mengunduh cloudflared resmi dan memeriksa SHA-256. Buka URL yang tercetak di ponsel. Gunakan akun aplikasi yang sudah ada untuk mengakses dasbor. Perintah yang sama menampilkan kembali URL aktif. Jalankan dengan -Rebuild setelah kode berubah.
+
+Siapa pun yang memiliki tautan dapat membuka halaman publik. Pesanan dan perubahan menggunakan database lokal yang sebenarnya. Jaga komputer tetap menyala dan terhubung ke internet. Jangan menerbitkan alamat sementara sebagai domain toko. Sesi berikutnya dapat memperoleh alamat baru. Hentikan akses setelah selesai.
+
+~~~powershell
+.\scripts\phone-preview.ps1 -Stop
+~~~
+
+File Excel, foto asli, salinan database, dan konfigurasi lokal tidak disimpan dalam repositori. Simpan salinan terpisah sebelum memindahkan aplikasi. Instalasi dari Git memerlukan database yang sudah diisi untuk menampilkan data produk yang sama.

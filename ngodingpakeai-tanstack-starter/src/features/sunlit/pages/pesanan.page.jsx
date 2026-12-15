@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   formatDateTime,
   formatPrice,
@@ -41,19 +41,23 @@ export default function PesananPage() {
   const [selectedId, setSelectedId] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [proof, setProof] = useState({ orderId: "", url: "", type: "" });
+  const silentRefreshRef = useRef(false);
   const dialogRef = useRef(null);
 
   const selected = orders.find((order) => order.id === selectedId) ?? null;
   const proofUrl = selected && proof.orderId === selected.id ? proof.url : "";
   const proofType = selected && proof.orderId === selected.id ? proof.type : "";
 
-  function loadOrders() {
-    setLoading(true);
+  const loadOrders = useCallback((silent = false) => {
+    silentRefreshRef.current = silent;
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     setError("");
     setRefreshKey((value) => value + 1);
-  }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -70,15 +74,32 @@ export default function PesananPage() {
         }
       })
       .catch((loadError) => {
-        if (active) setError(loadError.message);
+        if (active && !silentRefreshRef.current) setError(loadError.message);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
     return () => {
       active = false;
     };
   }, [refreshKey]);
+
+  useEffect(() => {
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible") loadOrders(true);
+    }
+    const interval = window.setInterval(refreshWhenVisible, 15000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadOrders]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -232,15 +253,15 @@ export default function PesananPage() {
         <button
           className="orders-refresh"
           type="button"
-          onClick={loadOrders}
-          disabled={loading}
+          onClick={() => loadOrders()}
+          disabled={loading || refreshing}
         >
           <iconify-icon
             icon="lucide:refresh-cw"
             aria-hidden="true"
             style={{ fontSize: "16px" }}
           ></iconify-icon>
-          {loading ? "Memuat..." : "Muat ulang"}
+          {loading ? "Memuat..." : refreshing ? "Memperbarui..." : "Muat ulang"}
         </button>
       </header>
 
@@ -271,7 +292,7 @@ export default function PesananPage() {
       {error ? (
         <div className="orders-error" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={loadOrders}>
+          <button type="button" onClick={() => loadOrders()}>
             Coba lagi
           </button>
         </div>

@@ -16,6 +16,7 @@ import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as ProtectedAdminRouteImport } from './routes/_protected/admin'
 import { Route as ProtectedDashboardRouteImport } from './routes/_protected/dashboard'
+import { Route as ProtectedKalibrasiRouteImport } from './routes/_protected/kalibrasi'
 import { Route as ProtectedKasirRouteImport } from './routes/_protected/kasir'
 import { Route as ProtectedKatalogPemilikRouteImport } from './routes/_protected/katalog-pemilik'
 import { Route as ProtectedPenggunaRouteImport } from './routes/_protected/pengguna'
@@ -28,6 +29,7 @@ import { Route as PublicCheckoutRouteImport } from './routes/_public/checkout'
 import { Route as PublicKatalogRouteImport } from './routes/_public/katalog'
 import { Route as PublicLacakPesananRouteImport } from './routes/_public/lacak-pesanan'
 import { Route as PublicProfilKontakRouteImport } from './routes/_public/profil-kontak'
+import { Route as ProductsFileRouteImport } from './routes/products.$file'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiContactIndexRouteImport } from './routes/api/contact/index'
 import { Route as ApiNotesIndexRouteImport } from './routes/api/notes/index'
@@ -36,6 +38,7 @@ import { Route as ApiOrdersIndexRouteImport } from './routes/api/orders/index'
 import { Route as ApiOrdersIdRouteImport } from './routes/api/orders/$id'
 import { Route as ApiOrdersLookupRouteImport } from './routes/api/orders/lookup'
 import { Route as ApiOrdersProofRouteImport } from './routes/api/orders/proof'
+import { Route as ApiRecognitionEmbeddingsRouteImport } from './routes/api/recognition/embeddings'
 import { Route as ApiSalesIndexRouteImport } from './routes/api/sales/index'
 import { Route as ApiSsoStartRouteImport } from './routes/api/sso/start'
 import { Route as ApiAdminInventoryIndexRouteImport } from './routes/api/admin/inventory/index'
@@ -46,6 +49,7 @@ import { Route as ApiAdminProductsIdRouteImport } from './routes/api/admin/produ
 import { Route as ApiAdminProductsImageRouteImport } from './routes/api/admin/products/image'
 import { Route as ApiAdminUsersIndexRouteImport } from './routes/api/admin/users/index'
 import { Route as ApiOrdersIdProofRouteImport } from './routes/api/orders/$id/proof'
+import { Route as ApiAdminProductsIdEmbeddingsRouteImport } from './routes/api/admin/products/$id/embeddings'
 import { Route as ApiAdminUsersIdStatusRouteImport } from './routes/api/admin/users/$id/status'
 
 const AuthRoute = AuthRouteImport.update({
@@ -78,6 +82,11 @@ const ProtectedAdminRoute = ProtectedAdminRouteImport.update({
 const ProtectedDashboardRoute = ProtectedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedKalibrasiRoute = ProtectedKalibrasiRouteImport.update({
+  id: '/kalibrasi',
+  path: '/kalibrasi',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const ProtectedKasirRoute = ProtectedKasirRouteImport.update({
@@ -140,6 +149,11 @@ const PublicProfilKontakRoute = PublicProfilKontakRouteImport.update({
   path: '/profil-kontak',
   getParentRoute: () => PublicRoute,
 } as any)
+const ProductsFileRoute = ProductsFileRouteImport.update({
+  id: '/products/$file',
+  path: '/products/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -180,6 +194,12 @@ const ApiOrdersProofRoute = ApiOrdersProofRouteImport.update({
   path: '/api/orders/proof',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecognitionEmbeddingsRoute =
+  ApiRecognitionEmbeddingsRouteImport.update({
+    id: '/api/recognition/embeddings',
+    path: '/api/recognition/embeddings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiSalesIndexRoute = ApiSalesIndexRouteImport.update({
   id: '/api/sales/',
   path: '/api/sales/',
@@ -230,6 +250,12 @@ const ApiOrdersIdProofRoute = ApiOrdersIdProofRouteImport.update({
   path: '/proof',
   getParentRoute: () => ApiOrdersIdRoute,
 } as any)
+const ApiAdminProductsIdEmbeddingsRoute =
+  ApiAdminProductsIdEmbeddingsRouteImport.update({
+    id: '/embeddings',
+    path: '/embeddings',
+    getParentRoute: () => ApiAdminProductsIdRoute,
+  } as any)
 const ApiAdminUsersIdStatusRoute = ApiAdminUsersIdStatusRouteImport.update({
   id: '/api/admin/users/$id/status',
   path: '/api/admin/users/$id/status',
@@ -242,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/admin': typeof ProtectedAdminRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/kalibrasi': typeof ProtectedKalibrasiRoute
   '/kasir': typeof ProtectedKasirRoute
   '/katalog-pemilik': typeof ProtectedKatalogPemilikRoute
   '/pengguna': typeof ProtectedPenggunaRoute
@@ -253,24 +280,27 @@ export interface FileRoutesByFullPath {
   '/katalog': typeof PublicKatalogRoute
   '/lacak-pesanan': typeof PublicLacakPesananRoute
   '/profil-kontak': typeof PublicProfilKontakRoute
+  '/products/$file': typeof ProductsFileRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/notes/$id': typeof ApiNotesIdRoute
   '/api/orders/$id': typeof ApiOrdersIdRouteWithChildren
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
+  '/api/recognition/embeddings': typeof ApiRecognitionEmbeddingsRoute
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/contact/': typeof ApiContactIndexRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
-  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRouteWithChildren
   '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
   '/api/admin/products/': typeof ApiAdminProductsIndexRoute
   '/api/admin/users/': typeof ApiAdminUsersIndexRoute
+  '/api/admin/products/$id/embeddings': typeof ApiAdminProductsIdEmbeddingsRoute
   '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRoutesByTo {
@@ -279,6 +309,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/admin': typeof ProtectedAdminRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/kalibrasi': typeof ProtectedKalibrasiRoute
   '/kasir': typeof ProtectedKasirRoute
   '/katalog-pemilik': typeof ProtectedKatalogPemilikRoute
   '/pengguna': typeof ProtectedPenggunaRoute
@@ -290,24 +321,27 @@ export interface FileRoutesByTo {
   '/katalog': typeof PublicKatalogRoute
   '/lacak-pesanan': typeof PublicLacakPesananRoute
   '/profil-kontak': typeof PublicProfilKontakRoute
+  '/products/$file': typeof ProductsFileRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/notes/$id': typeof ApiNotesIdRoute
   '/api/orders/$id': typeof ApiOrdersIdRouteWithChildren
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
+  '/api/recognition/embeddings': typeof ApiRecognitionEmbeddingsRoute
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/contact': typeof ApiContactIndexRoute
   '/api/notes': typeof ApiNotesIndexRoute
   '/api/orders': typeof ApiOrdersIndexRoute
   '/api/sales': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
-  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRouteWithChildren
   '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes': typeof ApiAdminNotesIndexRoute
   '/api/admin/products': typeof ApiAdminProductsIndexRoute
   '/api/admin/users': typeof ApiAdminUsersIndexRoute
+  '/api/admin/products/$id/embeddings': typeof ApiAdminProductsIdEmbeddingsRoute
   '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRoutesById {
@@ -319,6 +353,7 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_protected/admin': typeof ProtectedAdminRoute
   '/_protected/dashboard': typeof ProtectedDashboardRoute
+  '/_protected/kalibrasi': typeof ProtectedKalibrasiRoute
   '/_protected/kasir': typeof ProtectedKasirRoute
   '/_protected/katalog-pemilik': typeof ProtectedKatalogPemilikRoute
   '/_protected/pengguna': typeof ProtectedPenggunaRoute
@@ -330,25 +365,28 @@ export interface FileRoutesById {
   '/_public/katalog': typeof PublicKatalogRoute
   '/_public/lacak-pesanan': typeof PublicLacakPesananRoute
   '/_public/profil-kontak': typeof PublicProfilKontakRoute
+  '/products/$file': typeof ProductsFileRoute
   '/_public/': typeof PublicIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/notes/$id': typeof ApiNotesIdRoute
   '/api/orders/$id': typeof ApiOrdersIdRouteWithChildren
   '/api/orders/lookup': typeof ApiOrdersLookupRoute
   '/api/orders/proof': typeof ApiOrdersProofRoute
+  '/api/recognition/embeddings': typeof ApiRecognitionEmbeddingsRoute
   '/api/sso/start': typeof ApiSsoStartRoute
   '/api/contact/': typeof ApiContactIndexRoute
   '/api/notes/': typeof ApiNotesIndexRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/sales/': typeof ApiSalesIndexRoute
   '/api/admin/notes/$id': typeof ApiAdminNotesIdRoute
-  '/api/admin/products/$id': typeof ApiAdminProductsIdRoute
+  '/api/admin/products/$id': typeof ApiAdminProductsIdRouteWithChildren
   '/api/admin/products/image': typeof ApiAdminProductsImageRoute
   '/api/orders/$id/proof': typeof ApiOrdersIdProofRoute
   '/api/admin/inventory/': typeof ApiAdminInventoryIndexRoute
   '/api/admin/notes/': typeof ApiAdminNotesIndexRoute
   '/api/admin/products/': typeof ApiAdminProductsIndexRoute
   '/api/admin/users/': typeof ApiAdminUsersIndexRoute
+  '/api/admin/products/$id/embeddings': typeof ApiAdminProductsIdEmbeddingsRoute
   '/api/admin/users/$id/status': typeof ApiAdminUsersIdStatusRoute
 }
 export interface FileRouteTypes {
@@ -359,6 +397,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/admin'
     | '/dashboard'
+    | '/kalibrasi'
     | '/kasir'
     | '/katalog-pemilik'
     | '/pengguna'
@@ -370,11 +409,13 @@ export interface FileRouteTypes {
     | '/katalog'
     | '/lacak-pesanan'
     | '/profil-kontak'
+    | '/products/$file'
     | '/api/auth/$'
     | '/api/notes/$id'
     | '/api/orders/$id'
     | '/api/orders/lookup'
     | '/api/orders/proof'
+    | '/api/recognition/embeddings'
     | '/api/sso/start'
     | '/api/contact/'
     | '/api/notes/'
@@ -388,6 +429,7 @@ export interface FileRouteTypes {
     | '/api/admin/notes/'
     | '/api/admin/products/'
     | '/api/admin/users/'
+    | '/api/admin/products/$id/embeddings'
     | '/api/admin/users/$id/status'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -396,6 +438,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/admin'
     | '/dashboard'
+    | '/kalibrasi'
     | '/kasir'
     | '/katalog-pemilik'
     | '/pengguna'
@@ -407,11 +450,13 @@ export interface FileRouteTypes {
     | '/katalog'
     | '/lacak-pesanan'
     | '/profil-kontak'
+    | '/products/$file'
     | '/api/auth/$'
     | '/api/notes/$id'
     | '/api/orders/$id'
     | '/api/orders/lookup'
     | '/api/orders/proof'
+    | '/api/recognition/embeddings'
     | '/api/sso/start'
     | '/api/contact'
     | '/api/notes'
@@ -425,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/admin/notes'
     | '/api/admin/products'
     | '/api/admin/users'
+    | '/api/admin/products/$id/embeddings'
     | '/api/admin/users/$id/status'
   id:
     | '__root__'
@@ -435,6 +481,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_protected/admin'
     | '/_protected/dashboard'
+    | '/_protected/kalibrasi'
     | '/_protected/kasir'
     | '/_protected/katalog-pemilik'
     | '/_protected/pengguna'
@@ -446,12 +493,14 @@ export interface FileRouteTypes {
     | '/_public/katalog'
     | '/_public/lacak-pesanan'
     | '/_public/profil-kontak'
+    | '/products/$file'
     | '/_public/'
     | '/api/auth/$'
     | '/api/notes/$id'
     | '/api/orders/$id'
     | '/api/orders/lookup'
     | '/api/orders/proof'
+    | '/api/recognition/embeddings'
     | '/api/sso/start'
     | '/api/contact/'
     | '/api/notes/'
@@ -465,6 +514,7 @@ export interface FileRouteTypes {
     | '/api/admin/notes/'
     | '/api/admin/products/'
     | '/api/admin/users/'
+    | '/api/admin/products/$id/embeddings'
     | '/api/admin/users/$id/status'
   fileRoutesById: FileRoutesById
 }
@@ -472,18 +522,20 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   ProtectedRoute: typeof ProtectedRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
+  ProductsFileRoute: typeof ProductsFileRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiNotesIdRoute: typeof ApiNotesIdRoute
   ApiOrdersIdRoute: typeof ApiOrdersIdRouteWithChildren
   ApiOrdersLookupRoute: typeof ApiOrdersLookupRoute
   ApiOrdersProofRoute: typeof ApiOrdersProofRoute
+  ApiRecognitionEmbeddingsRoute: typeof ApiRecognitionEmbeddingsRoute
   ApiSsoStartRoute: typeof ApiSsoStartRoute
   ApiContactIndexRoute: typeof ApiContactIndexRoute
   ApiNotesIndexRoute: typeof ApiNotesIndexRoute
   ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
   ApiSalesIndexRoute: typeof ApiSalesIndexRoute
   ApiAdminNotesIdRoute: typeof ApiAdminNotesIdRoute
-  ApiAdminProductsIdRoute: typeof ApiAdminProductsIdRoute
+  ApiAdminProductsIdRoute: typeof ApiAdminProductsIdRouteWithChildren
   ApiAdminProductsImageRoute: typeof ApiAdminProductsImageRoute
   ApiAdminInventoryIndexRoute: typeof ApiAdminInventoryIndexRoute
   ApiAdminNotesIndexRoute: typeof ApiAdminNotesIndexRoute
@@ -541,6 +593,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof ProtectedDashboardRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/kalibrasi': {
+      id: '/_protected/kalibrasi'
+      path: '/kalibrasi'
+      fullPath: '/kalibrasi'
+      preLoaderRoute: typeof ProtectedKalibrasiRouteImport
       parentRoute: typeof ProtectedRoute
     }
     '/_protected/kasir': {
@@ -627,6 +686,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicProfilKontakRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/products/$file': {
+      id: '/products/$file'
+      path: '/products/$file'
+      fullPath: '/products/$file'
+      preLoaderRoute: typeof ProductsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -681,6 +747,13 @@ declare module '@tanstack/react-router' {
       path: '/api/orders/proof'
       fullPath: '/api/orders/proof'
       preLoaderRoute: typeof ApiOrdersProofRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/recognition/embeddings': {
+      id: '/api/recognition/embeddings'
+      path: '/api/recognition/embeddings'
+      fullPath: '/api/recognition/embeddings'
+      preLoaderRoute: typeof ApiRecognitionEmbeddingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sales/': {
@@ -753,6 +826,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOrdersIdProofRouteImport
       parentRoute: typeof ApiOrdersIdRoute
     }
+    '/api/admin/products/$id/embeddings': {
+      id: '/api/admin/products/$id/embeddings'
+      path: '/embeddings'
+      fullPath: '/api/admin/products/$id/embeddings'
+      preLoaderRoute: typeof ApiAdminProductsIdEmbeddingsRouteImport
+      parentRoute: typeof ApiAdminProductsIdRoute
+    }
     '/api/admin/users/$id/status': {
       id: '/api/admin/users/$id/status'
       path: '/api/admin/users/$id/status'
@@ -778,6 +858,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 interface ProtectedRouteChildren {
   ProtectedAdminRoute: typeof ProtectedAdminRoute
   ProtectedDashboardRoute: typeof ProtectedDashboardRoute
+  ProtectedKalibrasiRoute: typeof ProtectedKalibrasiRoute
   ProtectedKasirRoute: typeof ProtectedKasirRoute
   ProtectedKatalogPemilikRoute: typeof ProtectedKatalogPemilikRoute
   ProtectedPenggunaRoute: typeof ProtectedPenggunaRoute
@@ -790,6 +871,7 @@ interface ProtectedRouteChildren {
 const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedAdminRoute: ProtectedAdminRoute,
   ProtectedDashboardRoute: ProtectedDashboardRoute,
+  ProtectedKalibrasiRoute: ProtectedKalibrasiRoute,
   ProtectedKasirRoute: ProtectedKasirRoute,
   ProtectedKatalogPemilikRoute: ProtectedKatalogPemilikRoute,
   ProtectedPenggunaRoute: ProtectedPenggunaRoute,
@@ -834,22 +916,35 @@ const ApiOrdersIdRouteWithChildren = ApiOrdersIdRoute._addFileChildren(
   ApiOrdersIdRouteChildren,
 )
 
+interface ApiAdminProductsIdRouteChildren {
+  ApiAdminProductsIdEmbeddingsRoute: typeof ApiAdminProductsIdEmbeddingsRoute
+}
+
+const ApiAdminProductsIdRouteChildren: ApiAdminProductsIdRouteChildren = {
+  ApiAdminProductsIdEmbeddingsRoute: ApiAdminProductsIdEmbeddingsRoute,
+}
+
+const ApiAdminProductsIdRouteWithChildren =
+  ApiAdminProductsIdRoute._addFileChildren(ApiAdminProductsIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   ProtectedRoute: ProtectedRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
+  ProductsFileRoute: ProductsFileRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiNotesIdRoute: ApiNotesIdRoute,
   ApiOrdersIdRoute: ApiOrdersIdRouteWithChildren,
   ApiOrdersLookupRoute: ApiOrdersLookupRoute,
   ApiOrdersProofRoute: ApiOrdersProofRoute,
+  ApiRecognitionEmbeddingsRoute: ApiRecognitionEmbeddingsRoute,
   ApiSsoStartRoute: ApiSsoStartRoute,
   ApiContactIndexRoute: ApiContactIndexRoute,
   ApiNotesIndexRoute: ApiNotesIndexRoute,
   ApiOrdersIndexRoute: ApiOrdersIndexRoute,
   ApiSalesIndexRoute: ApiSalesIndexRoute,
   ApiAdminNotesIdRoute: ApiAdminNotesIdRoute,
-  ApiAdminProductsIdRoute: ApiAdminProductsIdRoute,
+  ApiAdminProductsIdRoute: ApiAdminProductsIdRouteWithChildren,
   ApiAdminProductsImageRoute: ApiAdminProductsImageRoute,
   ApiAdminInventoryIndexRoute: ApiAdminInventoryIndexRoute,
   ApiAdminNotesIndexRoute: ApiAdminNotesIndexRoute,

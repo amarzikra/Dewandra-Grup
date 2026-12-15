@@ -1,6 +1,5 @@
 import {
   index,
-  integer,
   numeric,
   pgTable,
   text,
@@ -53,7 +52,7 @@ export const purchaseItems = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "restrict" }),
-    qty: integer("qty").notNull(),
+    qty: numeric("qty", { precision: 14, scale: 3 }).notNull(),
     buyPrice: numeric("buy_price", { precision: 14, scale: 2 }).notNull(),
     subtotal: numeric("subtotal", { precision: 14, scale: 2 }).notNull(),
     productName: varchar("product_name", { length: 160 }).notNull(),

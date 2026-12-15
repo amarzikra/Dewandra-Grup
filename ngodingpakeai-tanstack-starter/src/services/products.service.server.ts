@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db/index.server";
 import { products, stores } from "@/db/schema";
 import { ApiError } from "@/lib/api-error";
+import { productImageDirectory } from "@/lib/env.server";
 import type {
   CreateProductInput,
   UpdateProductInput,
@@ -54,6 +55,7 @@ export async function getManagedProducts() {
         stockMin: products.stockMin,
         description: products.description,
         imageUrl: products.imageUrl,
+        priceIsManual: products.priceIsManual,
         isActive: products.isActive,
       })
       .from(products)
@@ -93,10 +95,11 @@ export async function createProduct(input: CreateProductInput) {
         unit: input.unit,
         sellPrice: input.sellPrice.toFixed(2),
         buyPrice: input.buyPrice.toFixed(2),
-        stockCurrent: input.stockCurrent,
+        stockCurrent: input.stockCurrent.toFixed(3),
         stockMin: input.stockMin,
         description: input.description,
         imageUrl: input.imageUrl || null,
+        priceIsManual: input.priceIsManual,
         isActive: true,
       })
       .returning({ id: products.id });
@@ -126,6 +129,7 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
     if (value === undefined) continue;
     if (key === "sellPrice" || key === "buyPrice")
       values[key] = Number(value).toFixed(2);
+    else if (key === "stockCurrent") values[key] = Number(value).toFixed(3);
     else if (key === "imageUrl") values[key] = value || null;
     else values[key] = value;
   }
@@ -155,7 +159,7 @@ export async function saveProductImage(file: File) {
   if (file.size > MAX_IMAGE_BYTES)
     throw new ApiError(413, "IMAGE_TOO_LARGE", "Ukuran gambar maksimal 3 MB.");
 
-  const directory = resolve(process.cwd(), "public/products");
+  const directory = productImageDirectory();
   await mkdir(directory, { recursive: true });
   const fileName = `${randomUUID()}${extension}`;
   await writeFile(

@@ -100,8 +100,12 @@ function ProductCard({ product, onOpen, onAdd, isOwner }) {
       </p>
       <div className="catalog-card-footer">
         <span className="catalog-price">
-          {formatPrice(product.price)}
-          <span className="catalog-unit"> / {product.unit}</span>
+          {product.priceIsManual
+            ? "Harga diisi saat transaksi"
+            : formatPrice(product.price)}
+          {product.priceIsManual ? null : (
+            <span className="catalog-unit"> / {product.unit}</span>
+          )}
         </span>
         <div className="catalog-card-actions">
           {isOwner ? null : (
@@ -202,6 +206,7 @@ export default function Page({ mode = "public", catalog }) {
         name: product.name,
         unit: product.unit,
         price: product.price,
+        priceIsManual: Boolean(product.priceIsManual),
         stock: product.stock,
       },
       1,
@@ -458,8 +463,10 @@ export default function Page({ mode = "public", catalog }) {
             </h2>
             <p className="catalog-dialog-description">{selected.description}</p>
             <p className="catalog-dialog-price">
-              {formatPrice(selected.price)}
-              <span>/ {selected.unit}</span>
+              {selected.priceIsManual
+                ? "Harga diisi saat transaksi"
+                : formatPrice(selected.price)}
+              {selected.priceIsManual ? null : <span>/ {selected.unit}</span>}
             </p>
 
             <dl className="catalog-dialog-meta">

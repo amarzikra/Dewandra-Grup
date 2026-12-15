@@ -4,6 +4,10 @@ Website terpusat untuk mengelola dan memperkenalkan lima unit toko milik satu pe
 
 > Dokumen kebutuhan lengkap ada di [dewandra-grup-PRD.md](dewandra-grup-PRD.md).
 
+## Akses dari ponsel
+
+Ikuti [panduan uji HTTPS di Windows](ngodingpakeai-tanstack-starter/docs/deployment.md#uji-lewat-ponsel-di-windows) untuk membuka aplikasi dari ponsel. Katalog dan akun dibaca dari PostgreSQL. File kerja Excel, cadangan database, kredensial, dan foto sumber tetap di komputer pemilik.
+
 ## Unit toko
 
 | Toko | Kategori |
@@ -22,7 +26,6 @@ Semua toko tampil di halaman `/katalog` dengan filter per toko.
 | ---- | ---------- |
 | [`dewandra-grup-PRD.md`](dewandra-grup-PRD.md) | PRD: masalah, kebutuhan, fitur per fase, alur pengguna, arsitektur, skema database, dan tech stack. |
 | [`ngodingpakeai-tanstack-starter/`](ngodingpakeai-tanstack-starter/) | Aplikasi utama Dewandra Grup (TanStack Start + PostgreSQL). Lihat [README aplikasi](ngodingpakeai-tanstack-starter/README.md). |
-| [`godingpakeai-tanstack-starter/`](godingpakeai-tanstack-starter/) | Fragmen fitur pesanan (schema, service, validator, API helper) hasil generate yang dipakai sebagai referensi. |
 
 ## Fitur utama
 

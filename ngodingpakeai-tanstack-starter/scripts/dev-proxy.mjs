@@ -35,7 +35,7 @@ const proxy = httpProxy.createProxyServer({
 
 proxy.on("error", (error, request, response) => {
   console.error(`Proxy gagal: ${error.message}`);
-  if (response && !response.headersSent) {
+  if (typeof response?.writeHead === "function" && !response.headersSent) {
     response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
     response.end(
       "Aplikasi tujuan belum berjalan. Nyalakan dev server lalu coba lagi.\n",

@@ -1,6 +1,6 @@
 import {
   index,
-  integer,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -23,8 +23,8 @@ export const stockMovements = pgTable(
       .references(() => products.id, { onDelete: "restrict" }),
     type: stockMovementTypeEnum("type").notNull(),
     referenceId: uuid("reference_id"),
-    qtyChange: integer("qty_change").notNull(),
-    stockAfter: integer("stock_after").notNull(),
+    qtyChange: numeric("qty_change", { precision: 14, scale: 3 }).notNull(),
+    stockAfter: numeric("stock_after", { precision: 14, scale: 3 }).notNull(),
     userId: text("user_id").references(() => user.id, {
       onDelete: "set null",
     }),

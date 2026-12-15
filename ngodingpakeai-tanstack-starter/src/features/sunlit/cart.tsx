@@ -14,6 +14,7 @@ export type CartItem = {
   name: string;
   unit: string;
   price: number;
+  priceIsManual: boolean;
   stock: number;
   qty: number;
 };
@@ -26,6 +27,7 @@ type CartContextValue = {
   total: number;
   add: (item: CartInput, qty?: number) => void;
   setQty: (productId: string, qty: number) => void;
+  setPrice: (productId: string, price: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
 };
@@ -64,6 +66,7 @@ function readStoredCart() {
       .filter(isStoredItem)
       .map((item) => ({
         ...item,
+        priceIsManual: item.priceIsManual === true,
         qty: Math.max(0, Math.min(item.qty, item.stock)),
       }))
       .filter((item) => item.qty > 0 && item.stock > 0);
@@ -146,6 +149,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
     }
 
+    function setPrice(productId: string, price: number) {
+      commit(
+        items.map((entry) =>
+          entry.productId === productId ? { ...entry, price } : entry,
+        ),
+      );
+    }
+
     function remove(productId: string) {
       commit(items.filter((entry) => entry.productId !== productId));
     }
@@ -156,7 +167,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     const count = items.reduce((sum, item) => sum + item.qty, 0);
     const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-    return { items, count, total, add, setQty, remove, clear };
+    return { items, count, total, add, setQty, setPrice, remove, clear };
   }, [items]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

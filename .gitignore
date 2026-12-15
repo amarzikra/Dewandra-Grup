@@ -22,3 +22,17 @@ coverage/
 .vercel/
 node_created.txt
 pwsh_created.txt
+
+# Keep the shop's working files and original photography local.
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+~$*
+/foto */
+/ngodingpakeai-tanstack-starter/images/
+.insforge/
+backups/
+*.dump
+*.pem
+*.key

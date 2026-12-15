@@ -25,10 +25,18 @@ export const products = pgTable(
     unit: varchar("unit", { length: 20 }).notNull(),
     sellPrice: numeric("sell_price", { precision: 14, scale: 2 }).notNull(),
     buyPrice: numeric("buy_price", { precision: 14, scale: 2 }).notNull(),
-    stockCurrent: integer("stock_current").notNull(),
+    stockCurrent: numeric("stock_current", { precision: 14, scale: 3 })
+      .default("0")
+      .notNull(),
     stockMin: integer("stock_min").notNull(),
     description: text("description"),
     imageUrl: text("image_url"),
+    priceIsManual: boolean("price_is_manual").default(false).notNull(),
+    retailUnit: varchar("retail_unit", { length: 20 }),
+    retailPrice: numeric("retail_price", { precision: 14, scale: 2 }),
+    retailPriceIsManual: boolean("retail_price_is_manual")
+      .default(false)
+      .notNull(),
     isActive: boolean("is_active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

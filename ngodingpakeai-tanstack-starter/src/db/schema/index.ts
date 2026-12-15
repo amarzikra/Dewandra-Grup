@@ -7,6 +7,7 @@ export * from "./notes";
 export * from "./enums";
 export * from "./stores";
 export * from "./products";
+export * from "./product-embeddings";
 export * from "./suppliers";
 export * from "./sales";
 export * from "./orders";

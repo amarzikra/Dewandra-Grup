@@ -29,22 +29,42 @@ const CATEGORY_ICONS: Record<string, string> = {
   furniture: "lucide:sofa",
 };
 
-function monthKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+const JAKARTA_TIME_ZONE = "Asia/Jakarta";
+
+const DAY_KEY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: JAKARTA_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function dayKey(date: Date) {
+  return DAY_KEY_FORMAT.format(date);
 }
 
-function buildMonths() {
-  const now = new Date();
+function buildDays() {
+  const [year, month, day] = dayKey(new Date()).split("-").map(Number);
   return Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    const date = new Date(Date.UTC(year, month - 1, day - 5 + index));
     return {
-      key: monthKey(date),
-      short: date.toLocaleDateString("id-ID", { month: "short" }),
+      key: date.toISOString().slice(0, 10),
+      short: date.toLocaleDateString("id-ID", {
+        weekday: "short",
+        timeZone: "UTC",
+      }),
+      label: date.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
       long: date.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
         month: "long",
         year: "numeric",
+        timeZone: "UTC",
       }),
-      year: date.getFullYear(),
     };
   });
 }
@@ -81,6 +101,10 @@ export async function getCatalogData(scope: StoreScope | null = null) {
       minStock: products.stockMin,
       description: products.description,
       imageUrl: products.imageUrl,
+      priceIsManual: products.priceIsManual,
+      retailUnit: products.retailUnit,
+      retailPrice: products.retailPrice,
+      retailPriceIsManual: products.retailPriceIsManual,
     })
     .from(products)
     .innerJoin(stores, eq(products.storeId, stores.id))
@@ -105,6 +129,8 @@ export async function getCatalogData(scope: StoreScope | null = null) {
       return {
         ...product,
         price: Number(product.price),
+        retailPrice:
+          product.retailPrice === null ? null : Number(product.retailPrice),
         description: product.description || "",
         stock: link
           ? toProductUnits(link.availableStock, link.conversionFactor)
@@ -293,7 +319,7 @@ export async function getDashboardData(scope: StoreScope | null = null) {
       getInventorySnapshot(scope),
     ]);
 
-  const months = buildMonths();
+  const days = buildDays();
   const storeData = storeRows.map((store) => {
     const storeProducts = productRows.filter(
       (product) => product.storeId === store.id,
@@ -320,29 +346,21 @@ export async function getDashboardData(scope: StoreScope | null = null) {
       if (stock <= minStock) lowStock += 1;
     }
     const unlinkedProducts = storeProducts.length - linkedProducts.length;
-    const salesByMonth = months.map(
-      (month) =>
-        storeSales
-          .filter((sale) => monthKey(sale.saleDate) === month.key)
-          .reduce((sum, sale) => sum + Number(sale.totalAmount), 0) / 1_000_000,
+    const salesByDay = days.map((day) =>
+      storeSales
+        .filter((sale) => dayKey(sale.saleDate) === day.key)
+        .reduce((sum, sale) => sum + Number(sale.totalAmount), 0),
     );
-    const purchasesByMonth = months.map(
-      (month) =>
-        storePurchases
-          .filter((purchase) => monthKey(purchase.purchaseDate) === month.key)
-          .reduce((sum, purchase) => sum + Number(purchase.totalAmount), 0) /
-        1_000_000,
+    const purchasesByDay = days.map((day) =>
+      storePurchases
+        .filter((purchase) => dayKey(purchase.purchaseDate) === day.key)
+        .reduce((sum, purchase) => sum + Number(purchase.totalAmount), 0),
     );
-    const transactionsByMonth = months.map(
-      (month) =>
-        saleRows.filter(
-          (sale) =>
-            sale.storeId === store.id && monthKey(sale.saleDate) === month.key,
-        ).length +
-        purchaseRows.filter(
-          (purchase) =>
-            purchase.storeId === store.id &&
-            monthKey(purchase.purchaseDate) === month.key,
+    const transactionsByDay = days.map(
+      (day) =>
+        storeSales.filter((sale) => dayKey(sale.saleDate) === day.key).length +
+        storePurchases.filter(
+          (purchase) => dayKey(purchase.purchaseDate) === day.key,
         ).length,
     );
 
@@ -352,32 +370,32 @@ export async function getDashboardData(scope: StoreScope | null = null) {
       name: store.name,
       category: CATEGORY_LABELS[store.category] ?? store.category,
       icon: CATEGORY_ICONS[store.category] ?? "lucide:store",
-      sales: salesByMonth,
-      purchases: purchasesByMonth,
-      transactions: transactionsByMonth,
-      inventory: inventoryValue / 1_000_000,
+      sales: salesByDay,
+      purchases: purchasesByDay,
+      transactions: transactionsByDay,
+      inventory: inventoryValue,
       lowStock,
       linkedProducts: linkedProducts.length,
       unlinkedProducts,
     };
   });
 
-  const currentMonth = months[5];
-  const previousMonth = months[4];
+  const today = days[5];
+  const yesterday = days[4];
   return {
-    months: months.map((month) => month.short),
+    days: days.map((day) => day.short),
     periods: [
       {
-        value: "current",
-        label: `Bulan ini - ${currentMonth.short} ${currentMonth.year}`,
-        short: currentMonth.long,
-        monthIndex: 5,
+        value: "today",
+        label: `Hari ini - ${today.label}`,
+        short: today.long,
+        dayIndex: 5,
       },
       {
-        value: "previous",
-        label: `Bulan lalu - ${previousMonth.short} ${previousMonth.year}`,
-        short: previousMonth.long,
-        monthIndex: 4,
+        value: "yesterday",
+        label: `Kemarin - ${yesterday.label}`,
+        short: yesterday.long,
+        dayIndex: 4,
       },
     ],
     stores: storeData,

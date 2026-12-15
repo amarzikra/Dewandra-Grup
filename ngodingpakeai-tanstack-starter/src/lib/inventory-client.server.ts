@@ -147,7 +147,7 @@ export async function fetchInventoryStores() {
 
 export async function fetchInventoryProducts() {
   const payload = listSchema(productSchema).parse(
-    await request("/api/integration/products?limit=200"),
+    await request("/api/integration/products?limit=1000"),
   );
   return payload.data;
 }

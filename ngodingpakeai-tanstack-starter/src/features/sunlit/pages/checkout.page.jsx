@@ -31,7 +31,7 @@ function isPhoneValid(value) {
 }
 
 export default function CheckoutPage() {
-  const { items, count, total, setQty, remove, clear } = useCart();
+  const { items, count, total, setQty, setPrice, remove, clear } = useCart();
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -92,6 +92,14 @@ export default function CheckoutPage() {
       nextErrors.phone = "Nomor WhatsApp wajib diisi dengan benar.";
     if (form.fulfillment === "delivery" && form.address.trim().length < 5)
       nextErrors.address = "Alamat pengiriman wajib diisi.";
+    if (
+      items.some(
+        (item) =>
+          item.priceIsManual &&
+          (!Number.isFinite(item.price) || item.price < 1),
+      )
+    )
+      nextErrors.manualPrice = "Isi harga untuk semua barang perkilo (min. Rp 1).";
     setErrors(nextErrors);
     setServerError("");
     if (Object.keys(nextErrors).length > 0) return;
@@ -120,6 +128,7 @@ export default function CheckoutPage() {
           items: items.map((item) => ({
             productId: item.productId,
             qty: item.qty,
+            ...(item.priceIsManual ? { unitPrice: item.price } : {}),
           })),
           proof,
         }),
@@ -451,6 +460,9 @@ export default function CheckoutPage() {
             )}
           </section>
 
+          {errors.manualPrice ? (
+            <p className="checkout-error">{errors.manualPrice}</p>
+          ) : null}
           <button
             className="checkout-submit"
             type="submit"
@@ -479,9 +491,26 @@ export default function CheckoutPage() {
                 <div className="checkout-item-main">
                   <span className="checkout-item-store">{item.storeName}</span>
                   <strong className="checkout-item-name">{item.name}</strong>
-                  <span className="checkout-item-price">
-                    {formatPrice(item.price)} / {item.unit}
-                  </span>
+                  {item.priceIsManual ? (
+                    <label className="checkout-manual-price">
+                      Harga per {item.unit} (Rp)
+                      <input
+                        className="checkout-input"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={item.price || ""}
+                        onChange={(event) =>
+                          setPrice(item.productId, Number(event.target.value))
+                        }
+                        aria-label={`Harga ${item.name}`}
+                      />
+                    </label>
+                  ) : (
+                    <span className="checkout-item-price">
+                      {formatPrice(item.price)} / {item.unit}
+                    </span>
+                  )}
                 </div>
                 <div className="checkout-item-controls">
                   <button

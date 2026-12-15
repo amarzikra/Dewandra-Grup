@@ -10,8 +10,16 @@ type Session = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>;
 
 function assertMutationOrigin(request: Request) {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return;
+  const origin = request.headers.get("origin");
+  const allowedOrigins = new Set([new URL(env.BETTER_AUTH_URL).origin]);
+  try {
+    allowedOrigins.add(new URL(request.url).origin);
+  } catch {
+    // Keep the configured origin when the request URL is not absolute.
+  }
   if (
-    request.headers.get("origin") !== new URL(env.BETTER_AUTH_URL).origin ||
+    !origin ||
+    !allowedOrigins.has(origin) ||
     request.headers.get("sec-fetch-site") === "cross-site"
   )
     throw new ApiError(

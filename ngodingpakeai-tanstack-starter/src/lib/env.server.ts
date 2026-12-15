@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { z } from "zod";
 
 const schema = z.object({
@@ -55,11 +56,18 @@ const schema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().min(16).optional(),
   ),
+  UPLOAD_DIR: z.string().min(1).optional(),
   SSO_SHARED_SECRET: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.string().min(32).optional(),
   ),
 });
+
+export function productImageDirectory() {
+  return process.env.UPLOAD_DIR
+    ? resolve(process.env.UPLOAD_DIR, "products")
+    : resolve(process.cwd(), "public/products");
+}
 
 export const env = schema.parse({
   DATABASE_URL: process.env.DATABASE_URL,
@@ -68,5 +76,6 @@ export const env = schema.parse({
   STOK_APP_URL: process.env.STOK_APP_URL,
   STOK_API_URL: process.env.STOK_API_URL,
   INVENTORY_API_KEY: process.env.INVENTORY_API_KEY,
+  UPLOAD_DIR: process.env.UPLOAD_DIR,
   SSO_SHARED_SECRET: process.env.SSO_SHARED_SECRET,
 });

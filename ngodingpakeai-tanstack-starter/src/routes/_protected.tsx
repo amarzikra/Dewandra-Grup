@@ -9,6 +9,7 @@ import { AppShell } from "@/components/sunlit/app-shell";
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard Pemilik",
   "/katalog-pemilik": "Kelola Produk",
+  "/kalibrasi": "Kalibrasi Kamera",
   "/kasir": "Kasir Transaksi",
   "/pesanan": "Pesanan Online",
   "/riwayat": "Riwayat Transaksi",

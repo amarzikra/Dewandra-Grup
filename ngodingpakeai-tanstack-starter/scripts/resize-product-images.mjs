@@ -11,10 +11,17 @@ await loadEnvironment();
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL belum diatur. Jalankan npm run setup.");
 
+const storeIndex = process.argv.indexOf("--store");
+const storeSlug = storeIndex >= 0 ? process.argv[storeIndex + 1] : null;
+
 const pool = new Pool({ connectionString: url, max: 1 });
 try {
   const { rows } = await pool.query(
-    "SELECT id, image_url FROM products WHERE image_url IS NOT NULL AND image_url <> ''",
+    `SELECT p.id, p.image_url FROM products p
+     JOIN stores s ON s.id = p.store_id
+     WHERE p.image_url IS NOT NULL AND p.image_url <> ''
+       AND ($1::text IS NULL OR s.slug = $1)`,
+    [storeSlug],
   );
   let resized = 0;
   let skipped = 0;
@@ -34,7 +41,11 @@ try {
 
     const output = await sharp(input)
       .rotate()
-      .resize(SIZE, SIZE, { fit: "cover", position: "attention" })
+      .resize(SIZE, SIZE, {
+        fit: "contain",
+        position: "centre",
+        background: { r: 255, g: 255, b: 255, alpha: 1 },
+      })
       .webp({ quality: QUALITY })
       .toBuffer();
 

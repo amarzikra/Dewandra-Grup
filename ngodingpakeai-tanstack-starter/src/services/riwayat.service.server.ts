@@ -44,6 +44,7 @@ export async function getRiwayatData(
         storeName: stores.name,
         party: user.name,
         saleDate: sales.saleDate,
+        discountAmount: sales.discountAmount,
         totalAmount: sales.totalAmount,
         paymentMethod: sales.paymentMethod,
         status: sales.status,
@@ -130,7 +131,7 @@ export async function getRiwayatData(
     const items = saleItemsById.get(row.saleId) ?? [];
     items.push({
       name: row.name,
-      qty: row.qty,
+      qty: Number(row.qty),
       price: Number(row.price),
       subtotal: Number(row.subtotal),
       unit: row.unit,
@@ -143,7 +144,7 @@ export async function getRiwayatData(
     const items = purchaseItemsById.get(row.purchaseId) ?? [];
     items.push({
       name: row.name,
-      qty: row.qty,
+      qty: Number(row.qty),
       price: Number(row.price),
       subtotal: Number(row.subtotal),
       unit: row.unit,
@@ -157,8 +158,8 @@ export async function getRiwayatData(
     const moves = movementsById.get(row.referenceId) ?? [];
     moves.push({
       product: row.product,
-      change: row.change,
-      after: row.after,
+      change: Number(row.change),
+      after: Number(row.after),
       note: row.note ?? "",
     });
     movementsById.set(row.referenceId, moves);
@@ -176,6 +177,7 @@ export async function getRiwayatData(
       dateLabel: formatDateLabel(row.saleDate),
       paymentMethod: row.paymentMethod,
       status: row.status,
+      discount: Number(row.discountAmount),
       total: Number(row.totalAmount),
       items: saleItemsById.get(row.id) ?? [],
       stockMoves: movementsById.get(row.id) ?? [],
@@ -191,6 +193,7 @@ export async function getRiwayatData(
       dateLabel: formatDateLabel(row.purchaseDate),
       paymentMethod: row.paymentMethod,
       status: "received" as const,
+      discount: 0,
       total: Number(row.totalAmount),
       items: purchaseItemsById.get(row.id) ?? [],
       stockMoves: movementsById.get(row.id) ?? [],

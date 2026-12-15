@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { storeLogos } from "@/config/dewandra";
+import BarcodeScanner from "@/features/sunlit/barcode-scanner.jsx";
 import { formatPrice } from "@/features/sunlit/format";
 
 const EMPTY_FORM = {
@@ -14,6 +15,7 @@ const EMPTY_FORM = {
   stockCurrent: "0",
   stockMin: "0",
   description: "",
+  priceIsManual: false,
 };
 
 function errorsFor(form) {
@@ -22,7 +24,7 @@ function errorsFor(form) {
   if (!form.storeId) errors.storeId = "Pilih toko.";
   if (!form.sku.trim()) errors.sku = "SKU wajib diisi.";
   if (!form.unit.trim()) errors.unit = "Satuan wajib diisi.";
-  if (Number(form.sellPrice) <= 0)
+  if (!form.priceIsManual && Number(form.sellPrice) <= 0)
     errors.sellPrice = "Harga jual harus lebih dari nol.";
   if (Number(form.buyPrice) < 0) errors.buyPrice = "Harga beli tidak valid.";
   if (Number(form.stockCurrent) < 0) errors.stockCurrent = "Stok tidak valid.";
@@ -48,6 +50,7 @@ export default function Page({ data }) {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const dialogRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -101,6 +104,7 @@ export default function Page({ data }) {
       stockCurrent: String(product.stockCurrent),
       stockMin: String(product.stockMin),
       description: product.description,
+      priceIsManual: Boolean(product.priceIsManual),
     });
     setImageUrl(product.imageUrl ?? "");
     setImageFile(null);
@@ -164,6 +168,7 @@ export default function Page({ data }) {
         stockMin: Number(form.stockMin),
         description: form.description.trim(),
         imageUrl: url,
+        priceIsManual: form.priceIsManual,
       };
       const response = await fetch(
         editingId ? `/api/admin/products/${editingId}` : "/api/admin/products",
@@ -390,7 +395,11 @@ export default function Page({ data }) {
                       {product.storeName}
                     </span>
                   </td>
-                  <td>{formatPrice(product.sellPrice)}</td>
+                  <td>
+                    {product.priceIsManual
+                      ? "Harga manual / " + product.unit
+                      : formatPrice(product.sellPrice)}
+                  </td>
                   <td>
                     <span
                       className="stok-status"
@@ -517,13 +526,41 @@ export default function Page({ data }) {
                 <label className="pengguna-form-label" htmlFor="produk-barcode">
                   Barcode (opsional)
                 </label>
-                <input
-                  id="produk-barcode"
-                  className="pengguna-form-input"
-                  value={form.barcode}
-                  onChange={(event) => update("barcode", event.target.value)}
-                />
+                <div className="produk-barcode-field">
+                  <input
+                    id="produk-barcode"
+                    className="pengguna-form-input"
+                    value={form.barcode}
+                    onChange={(event) => update("barcode", event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="stok-adjust"
+                    aria-label="Pindai barcode"
+                    onClick={() => setScanOpen(true)}
+                  >
+                    <iconify-icon
+                      icon="lucide:camera"
+                      aria-hidden="true"
+                      style={{ fontSize: "16px" }}
+                    ></iconify-icon>
+                    Pindai
+                  </button>
+                </div>
               </div>
+            </div>
+
+            <div className="pengguna-form-row">
+              <label className="produk-manual-check">
+                <input
+                  type="checkbox"
+                  checked={form.priceIsManual}
+                  onChange={(event) =>
+                    update("priceIsManual", event.target.checked)
+                  }
+                />
+                Harga diisi manual saat transaksi (mis. barang perkilo)
+              </label>
             </div>
 
             <div className="pengguna-form-row">
@@ -548,7 +585,8 @@ export default function Page({ data }) {
                   type="number"
                   min="0"
                   step="1000"
-                  value={form.sellPrice}
+                  value={form.priceIsManual ? "0" : form.sellPrice}
+                  disabled={form.priceIsManual}
                   onChange={(event) => update("sellPrice", event.target.value)}
                   aria-invalid={Boolean(errors.sellPrice)}
                 />
@@ -668,6 +706,11 @@ export default function Page({ data }) {
           </form>
         </div>
       </dialog>
+      <BarcodeScanner
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onDetect={(value) => update("barcode", value.trim())}
+      />
     </div>
   );
 }

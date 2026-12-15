@@ -52,9 +52,12 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
             to="/"
             aria-label="Dewandra Grup — Beranda"
           >
-            <span className="public-shell-brand-mark" aria-hidden="true">
-              DG
-            </span>
+            <img
+              className="public-shell-brand-mark"
+              src="/logo-dewandra-grup.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span className="public-shell-brand-copy">
               <span className="public-shell-brand-name">Dewandra Grup</span>
               <span className="public-shell-brand-sub">
@@ -105,9 +108,12 @@ export function PublicShell({ children, signedIn }: PublicShellProps) {
           <div className="public-shell-footer-grid">
             <div>
               <Link className="public-shell-brand" to="/">
-                <span className="public-shell-brand-mark" aria-hidden="true">
-                  DG
-                </span>
+                <img
+                  className="public-shell-brand-mark"
+                  src="/logo-dewandra-grup.png"
+                  alt=""
+                  aria-hidden="true"
+                />
                 <span className="public-shell-brand-copy">
                   <span className="public-shell-brand-name">Dewandra Grup</span>
                   <span className="public-shell-brand-sub">

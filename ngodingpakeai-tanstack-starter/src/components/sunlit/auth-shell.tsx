@@ -20,9 +20,12 @@ export function AuthShell({ children }: AuthShellProps) {
             to="/"
             aria-label="Dewandra Grup — Beranda"
           >
-            <span className="auth-shell-brand-mark" aria-hidden="true">
-              DG
-            </span>
+            <img
+              className="auth-shell-brand-mark"
+              src="/logo-dewandra-grup.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span className="auth-shell-brand-name">Dewandra Grup</span>
           </Link>
           <Link

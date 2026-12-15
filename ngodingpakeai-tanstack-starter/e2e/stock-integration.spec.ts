@@ -320,6 +320,60 @@ test("kasir mencatat penjualan dan memotong stok secara idempoten", async ({
   ).toBe(19);
 });
 
+test("kasir menyimpan diskon dan menolak diskon melebihi subtotal", async ({
+  request,
+}) => {
+  const seed = await seedCatalog();
+  await resetMock(request, seed);
+  const email = await signUp(request);
+  await setRole(email, "admin");
+
+  const requestId = randomUUID();
+  const discountAmount = 500;
+  const payload = {
+    requestId,
+    storeId: seed.storeId,
+    paymentMethod: "cash",
+    amountPaid: unitPrice - discountAmount,
+    discountAmount,
+    items: [{ productId: seed.productId, qty: 1 }],
+  };
+  const created = await request.post("/api/sales", { headers, data: payload });
+  expect(created.status()).toBe(201);
+  const sale = (await created.json()).data as {
+    subtotalAmount: number;
+    discountAmount: number;
+    totalAmount: number;
+    changeAmount: number;
+  };
+  expect(sale.subtotalAmount).toBe(unitPrice);
+  expect(sale.discountAmount).toBe(discountAmount);
+  expect(sale.totalAmount).toBe(unitPrice - discountAmount);
+  expect(sale.changeAmount).toBe(0);
+
+  const pool = await testPool();
+  try {
+    const rows = await pool.query(
+      "SELECT discount_amount::float8 AS discount, total_amount::float8 AS total FROM sales WHERE id=$1",
+      [requestId],
+    );
+    expect(rows.rows[0].discount).toBe(discountAmount);
+    expect(rows.rows[0].total).toBe(unitPrice - discountAmount);
+  } finally {
+    await pool.end();
+  }
+
+  const invalid = await request.post("/api/sales", {
+    headers,
+    data: {
+      ...payload,
+      requestId: randomUUID(),
+      discountAmount: unitPrice,
+    },
+  });
+  expect(invalid.status()).toBe(422);
+});
+
 test("saran tautan barang bisa diterapkan sekaligus", async ({ request }) => {
   const seed = await seedCatalog();
   await resetMock(request, seed);

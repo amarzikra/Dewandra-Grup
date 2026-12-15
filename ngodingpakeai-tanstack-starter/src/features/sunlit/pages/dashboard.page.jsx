@@ -38,15 +38,8 @@ const METRIC_SUB_STYLE = {
   color: "var(--color-text-muted)",
 };
 
-function formatMillions(value) {
-  return (
-    "Rp " +
-    value.toLocaleString("id-ID", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }) +
-    " jt"
-  );
+function formatRupiah(value) {
+  return "Rp " + Math.round(value).toLocaleString("id-ID");
 }
 
 function formatCompact(value) {
@@ -54,6 +47,16 @@ function formatCompact(value) {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
+}
+
+function formatChartValue(value) {
+  if (value >= 1_000_000) {
+    return formatCompact(value / 1_000_000) + " jt";
+  }
+  if (value >= 1_000) {
+    return Math.round(value / 1_000).toLocaleString("id-ID") + " rb";
+  }
+  return Math.round(value).toLocaleString("id-ID");
 }
 
 function formatNumber(value) {
@@ -113,7 +116,7 @@ function Delta({ current, previous, neutral }) {
         ></iconify-icon>
         {formatPercent(delta)}
       </span>
-      <span>vs bulan lalu</span>
+      <span>vs hari sebelumnya</span>
     </span>
   );
 }
@@ -194,7 +197,7 @@ function FilterBar({
         </div>
         <div className="dashboard-filter">
           <label htmlFor="dashboard-period" style={LABEL_STYLE}>
-            Periode
+            Hari
           </label>
           <select
             id="dashboard-period"
@@ -266,16 +269,16 @@ function SummaryCard({ stores, periodIndex }) {
   );
 
   return (
-    <Panel className="dashboard-summary" label="Ringkasan periode">
+    <Panel className="dashboard-summary" label="Ringkasan harian">
       <div className="dashboard-summary-grid">
         <Metric
           label="Penjualan"
-          value={formatMillions(totals.sales)}
+          value={formatRupiah(totals.sales)}
           sub={<Delta current={totals.sales} previous={totals.previousSales} />}
         />
         <Metric
           label="Pembelian"
-          value={formatMillions(totals.purchases)}
+          value={formatRupiah(totals.purchases)}
           sub={
             <Delta
               current={totals.purchases}
@@ -286,10 +289,10 @@ function SummaryCard({ stores, periodIndex }) {
         />
         <Metric
           label="Nilai persediaan"
-          value={formatMillions(totals.inventory)}
+          value={formatRupiah(totals.inventory)}
           sub={
             <span style={METRIC_SUB_STYLE}>
-              Nilai stok tertaut
+              Nilai stok tertaut saat ini
               {totals.unlinkedProducts > 0
                 ? " - " + totals.unlinkedProducts + " produk belum tertaut"
                 : ""}
@@ -311,14 +314,14 @@ function SummaryCard({ stores, periodIndex }) {
   );
 }
 
-function ChartCard({ stores, months, periodIndex, storeLabel }) {
-  const values = months.map((_, index) =>
+function ChartCard({ stores, days, periodIndex, storeLabel }) {
+  const values = days.map((_, index) =>
     stores.reduce((sum, store) => sum + store.sales[index], 0),
   );
   const max = Math.max(...values, 1);
-  const currentMonth = months[periodIndex];
-  const accessibleSummary = months
-    .map((month, index) => month + ": " + formatMillions(values[index]))
+  const currentDay = days[periodIndex];
+  const accessibleSummary = days
+    .map((day, index) => day + ": " + formatRupiah(values[index]))
     .join("; ");
 
   return (
@@ -326,7 +329,7 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
       <div className="dashboard-section-head">
         <div>
           <h2 style={H2_STYLE}>Tren penjualan</h2>
-          <p style={SUBTITLE_STYLE}>6 bulan terakhir · {storeLabel}</p>
+          <p style={SUBTITLE_STYLE}>6 hari terakhir · {storeLabel}</p>
         </div>
         <div className="dashboard-legend" aria-hidden="true">
           <span className="dashboard-legend-item">
@@ -334,18 +337,18 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
               className="dashboard-legend-swatch"
               data-current="true"
             ></span>
-            Bulan dipilih
+            Hari dipilih
           </span>
           <span className="dashboard-legend-item">
             <span className="dashboard-legend-swatch"></span>
-            Bulan lain
+            Hari lain
           </span>
         </div>
       </div>
 
       <p className="dashboard-sr-only">
-        Tren penjualan {storeLabel} enam bulan terakhir. {accessibleSummary}.
-        Bulan dipilih: {currentMonth}.
+        Tren penjualan {storeLabel} enam hari terakhir. {accessibleSummary}.
+        Hari dipilih: {currentDay}.
       </p>
 
       <div className="dashboard-chart-plot" aria-hidden="true">
@@ -353,7 +356,7 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
           const percentage = Math.max(4, (value / max) * 100);
           const isCurrent = index === periodIndex;
           return (
-            <div className="dashboard-chart-col" key={months[index]}>
+            <div className="dashboard-chart-col" key={days[index]}>
               <div className="dashboard-chart-track">
                 <div
                   className="dashboard-chart-bar-wrap"
@@ -363,7 +366,7 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
                     className="dashboard-chart-value"
                     data-current={isCurrent ? "true" : "false"}
                   >
-                    {formatCompact(value)}
+                    {formatChartValue(value)}
                   </span>
                   <div
                     className="dashboard-chart-bar"
@@ -376,18 +379,18 @@ function ChartCard({ stores, months, periodIndex, storeLabel }) {
         })}
       </div>
       <div className="dashboard-chart-months" aria-hidden="true">
-        {months.map((month, index) => (
+        {days.map((day, index) => (
           <span
             className="dashboard-chart-month"
             data-current={index === periodIndex ? "true" : "false"}
-            key={month}
+            key={day}
           >
-            {month}
+            {day}
           </span>
         ))}
       </div>
       <p className="dashboard-chart-caption">
-        Nilai penjualan dalam juta rupiah.
+        Nilai penjualan per hari dalam rupiah.
       </p>
     </Panel>
   );
@@ -534,7 +537,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
         <div>
           <h2 style={H2_STYLE}>Kinerja lima toko</h2>
           <p style={SUBTITLE_STYLE}>
-            Penjualan dan pembelian pada periode terpilih; nilai stok saat ini.
+            Penjualan dan pembelian pada hari terpilih; nilai stok saat ini.
           </p>
         </div>
         <span className="dashboard-scope-chip">{storeLabel}</span>
@@ -623,7 +626,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {formatMillions(sales)}
+                    {formatRupiah(sales)}
                   </td>
                   <td
                     style={{
@@ -631,7 +634,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {formatMillions(purchases)}
+                    {formatRupiah(purchases)}
                   </td>
                   <td
                     style={{
@@ -639,7 +642,7 @@ function StoreLedger({ stores, periodIndex, storeLabel }) {
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {formatMillions(store.inventory)}
+                    {formatRupiah(store.inventory)}
                   </td>
                   <td>
                     <span className="dashboard-status-chip">
@@ -674,7 +677,7 @@ export default function Page({ data }) {
   const stores = data.stores;
   const periods = data.periods;
   const [storeId, setStoreId] = useState("all");
-  const [period, setPeriod] = useState(periods[0]?.value ?? "current");
+  const [period, setPeriod] = useState(periods[0]?.value ?? "today");
   const navigate = useNavigate();
 
   const periodOption =
@@ -767,14 +770,14 @@ export default function Page({ data }) {
 
       <SummaryCard
         stores={selectedStores}
-        periodIndex={periodOption.monthIndex}
+        periodIndex={periodOption.dayIndex}
       />
 
       <div className="dashboard-main-grid">
         <ChartCard
           stores={selectedStores}
-          months={data.months}
-          periodIndex={periodOption.monthIndex}
+          days={data.days}
+          periodIndex={periodOption.dayIndex}
           storeLabel={storeLabel}
         />
         <AttentionCard
@@ -786,7 +789,7 @@ export default function Page({ data }) {
 
       <StoreLedger
         stores={selectedStores}
-        periodIndex={periodOption.monthIndex}
+        periodIndex={periodOption.dayIndex}
         storeLabel={storeLabel}
       />
 

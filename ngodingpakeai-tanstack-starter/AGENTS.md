@@ -1,3 +1,112 @@
+# Dewandra Grup — Multi-Agent Continuity Rules
+
+> **Read this section before the generic starter instructions below.**
+> This repository is intentionally worked on by more than one coding agent
+> (for example Codex and an OpenRouter model). The files in this repository
+> are the shared memory between agents. A chat transcript is supplementary,
+> not the source of truth.
+
+## Mandatory startup sequence
+
+Before changing code, every agent MUST:
+
+1. Read `PROJECT_STATE.md`.
+2. Read `TODO.md`.
+3. Read `DECISIONS.md`.
+4. Read the newest entries in `CHANGELOG_AI.md`.
+5. Run or inspect:
+   - `git status --short --branch`
+   - `git diff --stat`
+   - `git diff` for files related to the requested task
+   - `git log --oneline --decorate -10`
+6. Read the relevant implementation files before proposing a rewrite.
+7. Preserve existing uncommitted work unless the user explicitly asks to discard it.
+
+**Do not assume the working tree is clean.** This project can be handed from
+Codex to OpenRouter and back while a feature is still in progress.
+
+## Source-of-truth priority
+
+When information conflicts, trust sources in this order:
+
+1. Current working-tree code and current database schema/migrations.
+2. Executed test/build results from the current working tree.
+3. Git history and diffs.
+4. `DECISIONS.md`.
+5. `PROJECT_STATE.md`.
+6. `TODO.md`.
+7. `CHANGELOG_AI.md`.
+8. README/PRD and old chat transcripts.
+
+Do not overwrite newer code merely because an older document says something
+different. Instead update the stale documentation.
+
+## Shared handoff protocol
+
+At the start of a work session, update the `Current Handoff` section in
+`PROJECT_STATE.md` with your agent/model name and the task you are taking over.
+
+After a substantive unit of work, and **before** switching agents, hitting a
+rate/context limit, or ending an unfinished task:
+
+1. Update `PROJECT_STATE.md`:
+   - what is complete,
+   - what is currently in progress,
+   - exact files changed,
+   - known problems,
+   - tests/checks actually run and their results,
+   - the exact next step.
+2. Update `TODO.md` by checking completed items and adding newly discovered work.
+3. Append a short entry to `CHANGELOG_AI.md`.
+4. Update `DECISIONS.md` only when an architectural/product decision actually
+   changed. Never use it as a daily activity log.
+
+Another agent should be able to continue by reading these files plus `git diff`,
+without requiring the user to retell the project.
+
+## Git safety rules for multi-agent work
+
+- Never run `git reset --hard`, `git clean -fd`, destructive checkout, force
+  push, or database reset unless the user explicitly requests it.
+- Never discard or revert another agent's uncommitted changes just to make a
+  task easier.
+- Inspect a changed file before editing it.
+- Keep generated Drizzle SQL and `drizzle/meta` together with schema changes.
+- Prefer small logical commits after a verified unit of work **when the user
+  wants commits**. Do not create commits merely to hide an unfinished state.
+- If an unrelated dirty file exists, leave it alone and mention it in the
+  handoff.
+
+## Secrets and private data
+
+- `.env.local`, API keys, database URLs, auth secrets, SSO secrets, and inventory
+  API keys are private.
+- Do not paste secret values into `AGENTS.md`, `PROJECT_STATE.md`,
+  `DECISIONS.md`, `TODO.md`, `CHANGELOG_AI.md`, prompts, commits, or logs.
+- It is fine to mention the **name** of an environment variable, never its
+  secret value.
+- Database backups and imported business data may contain sensitive operational
+  data. Do not modify/delete them casually.
+
+## Dewandra-specific continuity rules
+
+- The active application is `ngodingpakeai-tanstack-starter/`.
+- Read `../dewandra-grup-PRD.md` for product intent, but remember that the
+  implementation has evolved beyond parts of the original PRD.
+- The current implementation uses Better Auth roles `admin` and `user`, not the
+  older PRD labels `owner` and `cashier`.
+- The stock application is an external source of inventory truth; do not
+  silently reintroduce a second independent stock ledger in this app.
+- Do not replace the locked core stack (TanStack Start, PostgreSQL, Drizzle,
+  Better Auth) without an explicit user decision.
+- A product can now have manual pricing, fractional quantities, and an optional
+  retail unit. Preserve these semantics across catalog, checkout, cashier,
+  orders, sales, history, and stock integration.
+- Camera recognition and direct thermal printing are active in-progress areas.
+  Read their current files and tests before changing the approach.
+
+---
+
 # Build on this starter
 
 This is the **TanStack Start + PostgreSQL base** of the ngodingpakeai starter family. Help beginners turn a plain-language idea into a working app. Keep explanations short, explain decisions in familiar words, and implement the smallest useful feature end to end. Ask only about product decisions that materially change the work.

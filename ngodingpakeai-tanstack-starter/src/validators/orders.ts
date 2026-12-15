@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidPhone } from "@/lib/phone";
+import { MIN_MANUAL_PRICE } from "@/lib/pricing";
 
 const phoneSchema = z
   .string()
@@ -25,7 +26,21 @@ export const orderProofSchema = z
 const orderItemSchema = z
   .object({
     productId: z.uuid(),
-    qty: z.number().int().min(1).max(999),
+    qty: z
+      .number()
+      .finite()
+      .min(1)
+      .max(999)
+      .refine(
+        (value) => Math.round(value * 1000) === value * 1000,
+        "Jumlah maksimal tiga angka desimal.",
+      ),
+    unitPrice: z
+      .number()
+      .finite()
+      .min(MIN_MANUAL_PRICE)
+      .max(999_999_999_999.99)
+      .optional(),
   })
   .strict();
 

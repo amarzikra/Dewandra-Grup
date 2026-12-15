@@ -82,7 +82,7 @@ export const orderItems = pgTable(
       .references(() => products.id, { onDelete: "restrict" }),
     productName: varchar("product_name", { length: 160 }).notNull(),
     unit: varchar("unit", { length: 20 }).notNull(),
-    qty: integer("qty").notNull(),
+    qty: numeric("qty", { precision: 14, scale: 3 }).notNull(),
     unitPrice: numeric("unit_price", { precision: 14, scale: 2 }).notNull(),
     subtotal: numeric("subtotal", { precision: 14, scale: 2 }).notNull(),
   },

@@ -1,6 +1,5 @@
 import {
   index,
-  integer,
   numeric,
   pgTable,
   text,
@@ -28,6 +27,9 @@ export const sales = pgTable(
       onDelete: "set null",
     }),
     invoiceNumber: varchar("invoice_number", { length: 60 }).notNull().unique(),
+    discountAmount: numeric("discount_amount", { precision: 14, scale: 2 })
+      .default("0")
+      .notNull(),
     totalAmount: numeric("total_amount", { precision: 14, scale: 2 }).notNull(),
     paymentMethod: paymentMethodEnum("payment_method").notNull(),
     amountPaid: numeric("amount_paid", { precision: 14, scale: 2 }).notNull(),
@@ -60,7 +62,7 @@ export const saleItems = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "restrict" }),
-    qty: integer("qty").notNull(),
+    qty: numeric("qty", { precision: 14, scale: 3 }).notNull(),
     sellPrice: numeric("sell_price", { precision: 14, scale: 2 }).notNull(),
     subtotal: numeric("subtotal", { precision: 14, scale: 2 }).notNull(),
     productName: varchar("product_name", { length: 160 }).notNull(),

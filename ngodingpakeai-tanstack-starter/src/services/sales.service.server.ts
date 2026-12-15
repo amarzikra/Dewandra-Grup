@@ -4,6 +4,7 @@ import { products, saleItems, sales, stores } from "@/db/schema";
 import { ApiError } from "@/lib/api-error";
 import { deductInventoryStock } from "@/lib/inventory-client.server";
 import type { InventoryStockChangeInput } from "@/lib/inventory-types";
+import { hasValidLineQty, hasValidManualPrice } from "@/lib/pricing";
 import {
   resolveOrderStockItems,
   toInventoryApiError,
@@ -20,6 +21,8 @@ export type SaleView = {
   storeName: string;
   cashierName: string;
   saleDate: Date;
+  subtotalAmount: number;
+  discountAmount: number;
   totalAmount: number;
   paymentMethod: SalePaymentMethod;
   amountPaid: number;
@@ -70,6 +73,7 @@ async function getSaleView(
       invoiceNumber: sales.invoiceNumber,
       storeName: stores.name,
       saleDate: sales.saleDate,
+      discountAmount: sales.discountAmount,
       totalAmount: sales.totalAmount,
       paymentMethod: sales.paymentMethod,
       amountPaid: sales.amountPaid,
@@ -100,21 +104,26 @@ async function getSaleView(
     .where(eq(saleItems.saleId, saleId))
     .orderBy(asc(saleItems.productName), asc(saleItems.id));
 
+  const mappedItems = items.map((item) => ({
+    ...item,
+    qty: Number(item.qty),
+    unitPrice: Number(item.unitPrice),
+    subtotal: Number(item.subtotal),
+  }));
+
   return {
     id: sale.id,
     invoiceNumber: sale.invoiceNumber,
     storeName: sale.storeName,
     cashierName,
     saleDate: sale.saleDate,
+    subtotalAmount: mappedItems.reduce((sum, item) => sum + item.subtotal, 0),
+    discountAmount: Number(sale.discountAmount),
     totalAmount: Number(sale.totalAmount),
     paymentMethod: sale.paymentMethod,
     amountPaid: Number(sale.amountPaid),
     changeAmount: Number(sale.changeAmount),
-    items: items.map((item) => ({
-      ...item,
-      unitPrice: Number(item.unitPrice),
-      subtotal: Number(item.subtotal),
-    })),
+    items: mappedItems,
   } satisfies SaleView;
 }
 
@@ -135,6 +144,10 @@ export async function createSale(
       name: products.name,
       unit: products.unit,
       price: products.sellPrice,
+      priceIsManual: products.priceIsManual,
+      retailUnit: products.retailUnit,
+      retailPrice: products.retailPrice,
+      retailPriceIsManual: products.retailPriceIsManual,
     })
     .from(products)
     .where(
@@ -162,24 +175,70 @@ export async function createSale(
         "PRODUCT_UNAVAILABLE",
         "Salah satu barang tidak tersedia di toko ini.",
       );
-    const unitPrice = Number(product.price);
+    const useRetail = item.unitMode === "eceran";
+    if (useRetail && !product.retailUnit)
+      throw new ApiError(
+        422,
+        "RETAIL_UNAVAILABLE",
+        `Barang ${product.name} tidak punya satuan eceran.`,
+      );
+    const unit = useRetail ? product.retailUnit! : product.unit;
+    const price = useRetail ? product.retailPrice : product.price;
+    const priceIsManual = useRetail
+      ? Boolean(product.retailPriceIsManual)
+      : Boolean(product.priceIsManual);
+    if (priceIsManual && !hasValidManualPrice(item.unitPrice))
+      throw new ApiError(
+        422,
+        "MANUAL_PRICE_REQUIRED",
+        `Harga ${product.name} wajib diisi minimal Rp 1.`,
+      );
+    if (!priceIsManual && item.unitPrice !== undefined)
+      throw new ApiError(
+        422,
+        "UNEXPECTED_PRICE",
+        `Harga ${product.name} tidak bisa diisi manual.`,
+      );
+    if (!priceIsManual && (price === null || Number(price) <= 0))
+      throw new ApiError(
+        422,
+        "PRICE_UNAVAILABLE",
+        `Harga ${product.name} belum tersedia.`,
+      );
+    const allowsFraction = priceIsManual || useRetail || unit === "kg";
+    if (!hasValidLineQty(item.qty, allowsFraction))
+      throw new ApiError(
+        422,
+        "INVALID_QUANTITY",
+        `Jumlah ${product.name} tidak valid untuk satuan ${unit}.`,
+      );
+    const unitPrice = priceIsManual ? (item.unitPrice as number) : Number(price);
     return {
       productId: product.id,
       productName: product.name,
-      unit: product.unit,
+      unit,
       qty: item.qty,
       unitPrice,
       subtotal: unitPrice * item.qty,
     };
   });
-  const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
-  if (total <= 0)
+  const subtotal = lines.reduce((sum, line) => sum + line.subtotal, 0);
+  if (subtotal <= 0)
     throw new ApiError(
       422,
       "INVALID_TOTAL",
       "Total transaksi harus lebih dari nol.",
     );
 
+  const discount = Math.round(input.discountAmount * 100) / 100;
+  if (discount >= subtotal)
+    throw new ApiError(
+      422,
+      "INVALID_DISCOUNT",
+      "Diskon harus lebih kecil dari subtotal transaksi.",
+    );
+
+  const total = subtotal - discount;
   const paid = input.paymentMethod === "cash" ? input.amountPaid : total;
   if (input.paymentMethod === "cash" && paid < total)
     throw new ApiError(
@@ -220,6 +279,7 @@ export async function createSale(
         storeId: input.storeId,
         userId,
         invoiceNumber,
+        discountAmount: toMoney(discount),
         totalAmount: toMoney(total),
         paymentMethod: input.paymentMethod,
         amountPaid: toMoney(paid),
@@ -231,7 +291,7 @@ export async function createSale(
         lines.map((line) => ({
           saleId: input.requestId,
           productId: line.productId,
-          qty: line.qty,
+          qty: line.qty.toFixed(3),
           sellPrice: toMoney(line.unitPrice),
           subtotal: toMoney(line.subtotal),
           productName: line.productName,

@@ -24,6 +24,7 @@ export type RiwayatTransaction = {
   dateLabel: string;
   paymentMethod: string;
   status: "paid" | "cancelled" | "received";
+  discount: number;
   total: number;
   items: RiwayatItem[];
   stockMoves: RiwayatStockMove[];

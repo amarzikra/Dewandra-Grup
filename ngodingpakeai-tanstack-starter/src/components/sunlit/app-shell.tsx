@@ -8,6 +8,7 @@ import {
 import {
   BookOpen,
   Boxes,
+  Camera,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -61,6 +62,12 @@ const NAV_SECTIONS = [
         icon: BookOpen,
       },
       {
+        key: "kalibrasi",
+        label: "Kalibrasi kamera",
+        to: "/kalibrasi",
+        icon: Camera,
+      },
+      {
         key: "riwayat",
         label: "Riwayat transaksi",
         to: "/riwayat",
@@ -85,6 +92,7 @@ const NAV_SECTIONS = [
 function activeKeyFor(pathname: string) {
   if (pathname === "/dashboard") return "dashboard";
   if (pathname === "/katalog-pemilik") return "katalog";
+  if (pathname === "/kalibrasi") return "kalibrasi";
   if (pathname === "/kasir") return "kasir";
   if (pathname === "/pesanan") return "pesanan";
   if (pathname === "/riwayat") return "riwayat";
@@ -141,9 +149,12 @@ export function AppShell({ children, title, user }: AppShellProps) {
           to="/"
           aria-label="Dewandra Grup — Beranda"
         >
-          <span className="app-shell-brand-mark" aria-hidden="true">
-            DG
-          </span>
+          <img
+            className="app-shell-brand-mark"
+            src="/logo-dewandra-grup.png"
+            alt=""
+            aria-hidden="true"
+          />
           <span className="app-shell-brand-copy">
             <span className="app-shell-brand-name">Dewandra Grup</span>
             <span className="app-shell-brand-sub">Ruang pemilik</span>

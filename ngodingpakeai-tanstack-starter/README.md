@@ -53,7 +53,7 @@ Identitas perusahaan (nama, telepon, WhatsApp, jam buka, rekening, logo toko) di
 - **Kelola produk** — tambah/edit/nonaktifkan barang per toko, upload foto, dan lihat foto/placeholder di katalog publik.
 - **Pesanan** — daftar pesanan masuk, cari/filter status, verifikasi bukti bayar, dan ubah status pesanan.
 - **Stok & pembelian** — pantau stok dari aplikasi stok, kelola tautan toko/barang dan sinkronisasi; pembelian serta penyesuaian dilakukan di aplikasi stok.
-- **Riwayat** — penjualan/pembelian per toko, filter tanggal/toko, detail transaksi, dan jejak perubahan stok.
+- **Riwayat** — penjualan/pembelian per toko, filter tanggal/toko, detail transaksi, jejak perubahan stok, dan cetak struk/bukti transaksi.
 - **Pengguna** — kelola akun kasir/pemilik dan catatan aktivitas.
 - **Akun** — sign-up, sign-in, sign-out dengan sesi server-side; role `admin` untuk pemilik dan role default `user` untuk kasir.
 
@@ -65,7 +65,7 @@ Seluruh halaman dan API utama sudah memakai PostgreSQL dan service server:
 - Katalog, checkout (tunai/transfer/QRIS), lacak pesanan, bukti bayar, dan pengelolaan pesanan.
 - Dashboard, kasir, stok, riwayat, riwayat/detail transaksi, dan pengguna memakai loader + service database; tidak ada lagi data contoh di halaman internal.
 - Sumber stok adalah aplikasi stok eksternal. `sumber-stok.page.jsx` mengelola tautan toko/barang, saran otomatis, dan sinkronisasi stok; pembelian serta penyesuaian stok dilakukan di aplikasi stok.
-- Akses per toko dijalankan di server: pemilik (`admin`) melihat semua toko, kasir yang sudah diberi toko hanya melihat tokonya. Akun tanpa toko masih memakai akses semua toko, jadi tetapkan toko lewat halaman Pengguna.
+- Akses per toko dijalankan di server: pemilik (`admin`) melihat semua toko, kasir hanya melihat tokonya. Akun tanpa toko tidak melihat data toko sama sekali, jadi tetapkan toko lewat halaman Pengguna.
 - Formulir kontak tersimpan di `contact_messages` lewat `POST /api/contact`.
 - Pemindai barcode kasir memakai `BarcodeDetector` bila browser mendukung; input manual tetap tersedia sebagai fallback.
 - Produk dikelola lewat `/katalog-pemilik` (`/api/admin/products`). Foto disimpan di `public/products/` (diabaikan git), database menyimpan path-nya; barang tanpa foto memakai placeholder.
@@ -127,6 +127,22 @@ npm run db:import-products
 
 Skrip ini bisa dijalankan ulang: barang dicocokkan berdasarkan nama, SKU `PUP-xxx` dibuat otomatis, dan foto disalin ke `public/products/`. Barang tanpa foto tetap terimport dengan placeholder. Gunakan `--excel <path>` dan `--photos <folder>` jika lokasinya berbeda.
 
+Untuk mengimpor barang Dewi Foto Copy/ATK dari `data barang.xlsx` (sheet `Daftar Barang`, kolom H = nama dan I = harga) beserta foto dari folder `foto fotocopy`:
+
+```sh
+npm run db:import-fotocopy -- --apply
+```
+
+Skrip ini memakai SKU `ATK-xxx`, menyamakan nama file foto dengan nama barang, lalu menyimpan foto 600×600 WebP di `public/products/`. Tanpa `--apply`, skrip hanya melakukan dry-run dan menulis pratinjau ke `backups/fotocopy-import-preview.json`. Barang yang belum ada harganya tetap diimpor dengan harga 0 dan ditandai "Harga diisi saat transaksi". Opsi `--excel <path>`, `--photos <folder>`, `--fit cover|contain`, dan `--only <nama|nama>` tersedia.
+
+Untuk mengimpor barang Kasandra Furniture dari `update_barang_toko.xlsx` (sheet `Daftar Barang`, blok TOKO FURNITUR, kolom AO:AW) beserta foto dari folder `foto furnitur`:
+
+```sh
+npm run db:import-furniture -- --apply
+```
+
+Skrip ini memakai SKU `FRN-xxx` dari Excel, mengambil nama file foto dari kolom Foto (jika kosong, dicocokkan lagi berdasarkan nama), lalu menyimpan foto 600×600 WebP di `public/products/`. Barang dimasukkan ke toko `furniture` beserta harga utama, satuan, dan kategori sebagai deskripsi. Tanpa `--apply`, skrip hanya dry-run dan menulis pratinjau ke `backups/furniture-import-preview.json`. Opsi `--excel <path>`, `--photos <folder>`, `--fit cover|contain`, dan `--only <nama|nama>` tersedia.
+
 Produk contoh dari `npm run db:seed` bisa dibuang dengan `npm run db:clean-seed` (ikut menghapus transaksi contoh yang terkait). Foto lalu diseragamkan dengan `npm run products:resize-images` menjadi 600×600 WebP; path di database ikut diperbarui dan file tak terpakai dihapus. Jalankan resize setelah import foto terakhir kali.
 
 ## Domain lokal dan SSO Stok
@@ -187,6 +203,9 @@ Jangan commit `.env.local`, kredensial, atau connection string.
 | `npm run db:migrate`                                  | Terapkan migrasi                                                   |
 | `npm run db:seed`                                     | Isi data contoh Dewandra Grup                                      |
 | `npm run db:import-products`                          | Impor barang dari Excel + foto folder `foto barang`                |
+| `npm run db:import-fotocopy`                          | Impor barang ATK/fotocopy dari `data barang.xlsx` + `foto fotocopy` |
+| `npm run db:sync-pupuk`                               | Sinkron harga/nama produk pupuk dari `data barang.xlsx`            |
+| `npm run db:sync-stok`                                | Buat/perbarui produk pupuk di aplikasi stok lalu tautkan semuanya |
 | `npm run db:clean-seed`                               | Hapus produk & transaksi contoh, simpan barang hasil impor         |
 | `npm run products:resize-images`                      | Seragamkan foto produk jadi 600×600 WebP + buang file tak terpakai |
 | `npm run db:backup`                                   | Buat dump SQL di folder `backups/`                                 |
@@ -304,7 +323,16 @@ Konvensi penting:
 - Default akun baru: role `user` (tidak bisa mengakses data orang lain).
 - Pemilik: `npm run role:set -- email@anda.com admin`. Role `admin` membuka resource tambahan di `src/lib/permissions.ts`, halaman `/admin`, `/pengguna`, dan `/sumber-stok`.
 - Sign-up tidak pernah bisa menetapkan role sendiri. Buat akun kasir lewat halaman Pengguna agar tokonya langsung ditetapkan.
-- Akses per toko diterapkan di server (`src/lib/store-access.server.ts`): pemilik melihat semua toko; kasir dengan toko terpilih hanya melihat data, pesanan, dan transaksi tokonya. Akun lama tanpa toko masih berperilaku seperti pemilik—tetapkan tokonya melalui halaman Pengguna.
+- Akses per toko diterapkan di server (`src/lib/store-access.server.ts`): pemilik melihat semua toko; kasir hanya melihat data, pesanan, dan transaksi tokonya. Akun tanpa toko tidak melihat data toko—tetapkan tokonya melalui halaman Pengguna.
+
+## Harga manual (barang per kilo)
+
+Sebagian barang (mis. beras, dedak, pakan curah) dijual per kilo dan tidak punya harga tetap. Barang seperti ini ditandai `price_is_manual` di tabel `products` dan `unit` = `kg`.
+
+- Katalog menampilkan "Harga diisi saat transaksi" dan tidak menunjukkan harga tetap.
+- Checkout dan kasir menampilkan input harga (minimal Rp 1, tanpa batas atas) serta qty yang boleh desimal (maks. 3 angka di belakang koma).
+- Server memvalidasi ulang: harga manual hanya diterima untuk barang bertanda manual, dan barang biasa menolak harga manual maupun qty desimal.
+- Admin dapat menandai barang lewat checkbox "Harga diisi manual saat transaksi" di halaman Katalog Pemilik.
 
 ## Pengujian dan kualitas
 

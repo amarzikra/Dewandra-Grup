@@ -48,3 +48,13 @@ eslint.config.mjs
 *.log
 .DS_Store
 .vercel
+
+# Original photos, stock imports, and local backups stay off the build server.
+images
+data/import
+backups
+.insforge
+**/*.xls*
+*.dump
+*.pem
+*.key

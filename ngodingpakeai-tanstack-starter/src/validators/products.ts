@@ -11,10 +11,11 @@ export const createProductSchema = z
     unit: z.string().trim().min(1).max(20),
     sellPrice: money,
     buyPrice: money,
-    stockCurrent: z.number().int().min(0).max(10_000_000),
+    stockCurrent: z.number().finite().min(0).max(10_000_000),
     stockMin: z.number().int().min(0).max(10_000_000),
     description: z.string().trim().max(2_000).optional().default(""),
     imageUrl: z.string().trim().max(500).optional().default(""),
+    priceIsManual: z.boolean().optional().default(false),
   })
   .strict();
 

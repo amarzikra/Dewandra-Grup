@@ -16,6 +16,7 @@ import {
 } from "@/lib/inventory-client.server";
 import type { InventoryStockChangeInput } from "@/lib/inventory-types";
 import { normalizePhone } from "@/lib/phone";
+import { hasValidLineQty, hasValidManualPrice } from "@/lib/pricing";
 import {
   assertOrderStockAvailable,
   resolveOrderStockItems,
@@ -253,7 +254,7 @@ function mapOrder(row: OrderRow, items: OrderItemRow[]): OrderView {
       storeName: item.storeName,
       productName: item.productName,
       unit: item.unit,
-      qty: item.qty,
+      qty: Number(item.qty),
       unitPrice: Number(item.unitPrice),
       subtotal: Number(item.subtotal),
     })),
@@ -262,12 +263,13 @@ function mapOrder(row: OrderRow, items: OrderItemRow[]): OrderView {
 
 async function loadOrderItems(orderIds: string[]) {
   if (orderIds.length === 0) return [];
-  return db
+  const rows = await db
     .select(orderItemSelection)
     .from(orderItems)
     .innerJoin(stores, eq(orderItems.storeId, stores.id))
     .where(inArray(orderItems.orderId, orderIds))
     .orderBy(asc(stores.name), asc(orderItems.productName));
+  return rows.map((row) => ({ ...row, qty: Number(row.qty) }));
 }
 
 async function getOrderView(orderId: string) {
@@ -286,11 +288,22 @@ export async function createOrder(input: CreateOrderInput) {
   const proofBuffer = input.proof ? decodeProof(input.proof) : null;
 
   const quantityByProduct = new Map<string, number>();
+  const manualPriceByProduct = new Map<string, number>();
   for (const item of input.items) {
     quantityByProduct.set(
       item.productId,
       (quantityByProduct.get(item.productId) ?? 0) + item.qty,
     );
+    if (item.unitPrice !== undefined) {
+      const previous = manualPriceByProduct.get(item.productId);
+      if (previous !== undefined && previous !== item.unitPrice)
+        throw new ApiError(
+          422,
+          "CONFLICTING_PRICE",
+          "Harga untuk barang yang sama tidak boleh berbeda.",
+        );
+      manualPriceByProduct.set(item.productId, item.unitPrice);
+    }
   }
 
   await assertOrderStockAvailable(
@@ -308,6 +321,7 @@ export async function createOrder(input: CreateOrderInput) {
             name: products.name,
             unit: products.unit,
             price: products.sellPrice,
+            priceIsManual: products.priceIsManual,
           })
           .from(products)
           .where(
@@ -326,13 +340,35 @@ export async function createOrder(input: CreateOrderInput) {
 
         const rows = productRows.map((product) => {
           const qty = quantityByProduct.get(product.id) ?? 0;
-          const unitPrice = Number(product.price);
+          const priceIsManual = Boolean(product.priceIsManual);
+          const submittedPrice = manualPriceByProduct.get(product.id);
+          if (priceIsManual && !hasValidManualPrice(submittedPrice))
+            throw new ApiError(
+              422,
+              "MANUAL_PRICE_REQUIRED",
+              `Harga ${product.name} wajib diisi minimal Rp 1.`,
+            );
+          if (!priceIsManual && submittedPrice !== undefined)
+            throw new ApiError(
+              422,
+              "UNEXPECTED_PRICE",
+              `Harga ${product.name} tidak bisa diisi manual.`,
+            );
+          if (!hasValidLineQty(qty, priceIsManual))
+            throw new ApiError(
+              422,
+              "INVALID_QUANTITY",
+              `Jumlah ${product.name} tidak valid.`,
+            );
+          const unitPrice = priceIsManual
+            ? (submittedPrice as number)
+            : Number(product.price);
           return {
             storeId: product.storeId,
             productId: product.id,
             productName: product.name,
             unit: product.unit,
-            qty,
+            qty: qty.toFixed(3),
             unitPrice: toMoney(unitPrice),
             subtotal: toMoney(unitPrice * qty),
           };
@@ -556,7 +592,7 @@ export async function applyOrderAction(
       const resolvedItems = await resolveOrderStockItems(
         items.map((item) => ({
           productId: item.productId,
-          qty: item.qty,
+          qty: Number(item.qty),
           productName: item.productName,
           unit: item.unit,
         })),
@@ -611,7 +647,7 @@ export async function applyOrderAction(
           group.map((item) => ({
             saleId: sale.id,
             productId: item.productId,
-            qty: item.qty,
+            qty: Number(item.qty).toFixed(3),
             sellPrice: item.unitPrice,
             subtotal: item.subtotal,
             productName: item.productName,
