@@ -6,6 +6,8 @@ Website terpusat untuk mengelola dan memperkenalkan lima unit toko milik satu pe
 
 ## Akses dari ponsel
 
+Jika aplikasi sudah disiapkan di Windows, nyalakan Docker Desktop dan klik dua kali **Buka di HP.cmd**. Pindai kode QR yang muncul. Gunakan **Matikan akses HP.cmd** untuk menutup akses internet setelah selesai.
+
 Ikuti [panduan uji HTTPS di Windows](ngodingpakeai-tanstack-starter/docs/deployment.md#uji-lewat-ponsel-di-windows) untuk membuka aplikasi dari ponsel. Katalog dan akun dibaca dari PostgreSQL. File kerja Excel, cadangan database, kredensial, dan foto sumber tetap di komputer pemilik.
 
 ## Unit toko

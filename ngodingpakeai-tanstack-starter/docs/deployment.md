@@ -92,7 +92,9 @@ References: [Drizzle PostgreSQL](https://orm.drizzle.team/docs/get-started-postg
 
 ## Uji lewat ponsel di Windows
 
-Gunakan PowerShell 7.4 atau lebih baru dengan Node.js dan Docker Desktop aktif. Aplikasi dan database lokal harus sudah siap. Jalankan perintah dari folder aplikasi.
+Gunakan PowerShell 7.4 atau lebih baru dengan Node.js dan Docker Desktop aktif. Aplikasi dan database lokal harus sudah siap. Dari folder utama, klik dua kali **Buka di HP.cmd**. Pintasan ini mengaktifkan database Docker yang dikelola proyek dan membuka halaman lokal dengan tautan sementara. Jika pustaka pembuat QR bawaan npm tersedia, halaman juga memuat kode QR. Pindai kode dengan kamera ponsel untuk masuk ke katalog. Klik **Matikan akses HP.cmd** untuk menghentikan sesi. Pintasan ini hanya menghentikan server pratinjau dan koneksi Cloudflare.
+
+Untuk menjalankan tanpa pintasan, gunakan perintah dari folder aplikasi berikut.
 
 ~~~powershell
 npm run db:up

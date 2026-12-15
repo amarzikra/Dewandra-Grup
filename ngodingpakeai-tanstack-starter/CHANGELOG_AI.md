@@ -255,3 +255,4 @@ Recent commits already in Git:
 
 - Added a Windows preview launcher for an HTTPS tunnel to the production build using the existing local database. Excluded workbooks, private backups and source photos from new commits and Docker builds.
 - Verified TypeScript, 33 tests, the production build, the responsive catalog, a product image and the unauthenticated dashboard redirect. Original local files and local configuration remain on the workstation.
+- Added start and stop shortcuts with a local QR page. Rebuilt the two unpublished historical commits containing an Excel workbook for the public branch. The local development branch keeps its original history.

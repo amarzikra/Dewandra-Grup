@@ -229,7 +229,7 @@ share or commit it.
 - **Agent:** Codex
 - **Date:** 2026-12-15
 - **Task:** Publish the accumulated work without private imports and offer an HTTPS phone preview at no charge.
-- **Status:** Build, unit tests, and public HTTPS smoke checks passed. Preparing the GitHub main update.
+- **Status:** Build, unit tests, and public HTTPS smoke checks passed. The main branch contains the combined history and Windows phone shortcuts. The original development branch is local only and still contains a private Excel import. Do not push the old branch.
 - **Checks:** 33 unit tests, TypeScript, production bundle, 390px phone layout, catalog with 1,351 items, SKU search and image, anonymous dashboard redirect.
 - **Scope:** Publish ready-to-use assets and code. Keep original photos, workbooks, backup files, temporary URLs and environment values on the workstation.
 - **Next step:** Use the Windows preview script to restart or stop an active test session. Persistent hosting requires a separate deployment.
